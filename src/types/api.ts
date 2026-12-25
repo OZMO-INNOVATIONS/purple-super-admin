@@ -33,10 +33,19 @@ export type VerificationStatus =
   | 'rejected'
   | 'resubmission_required';
 
+export interface GenderBreakdown {
+  men: number;
+  women: number;
+  non_binary: number;
+  other: number;
+  unspecified: number;
+}
+
 export interface ApiMeta {
   limit?: number;
   offset?: number;
   total?: number;
+  gender_breakdown?: GenderBreakdown;
 }
 
 export interface ApiEnvelope<T> {
@@ -62,9 +71,12 @@ export interface AdminMeResponse {
 
 // 3. Dashboard Analytics Summary
 export interface AnalyticsSummary {
+  total_users?: number;
   active_users: number;
+  onboarding_users?: number;
   banned_users: number;
   suspended_users: number;
+  gender_breakdown?: GenderBreakdown;
   open_reports: number;
   pending_appeals: number;
   pending_verifications: number;
@@ -77,17 +89,21 @@ export interface AdminUserListItem {
   id: string;
   email?: string | null;
   phone?: string | null;
+  phone_e164?: string | null;
   display_name?: string | null;
   full_name?: string | null;
   account_status: AccountStatus;
+  verification_status?: string | null;
   is_verified?: boolean;
   created_at?: string;
   last_active_at?: string | null;
   avatar_url?: string | null;
   city?: string | null;
   state?: string | null;
+  bio?: string | null;
   gender?: string | null;
   age?: number | null;
+  date_of_birth?: string | null;
   plan_code?: string | null;
 }
 

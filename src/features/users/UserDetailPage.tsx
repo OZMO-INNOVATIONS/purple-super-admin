@@ -134,12 +134,42 @@ export function UserDetailPage() {
   const profile = (detail.profile ?? null) as Record<string, unknown> | null;
   const preferences = (detail.preferences ?? null) as Record<string, unknown> | null;
   const accountStatus = String(baseUser.account_status ?? 'unknown') as AccountStatus;
-  const displayName =
-    String(profile?.display_name ?? baseUser.display_name ?? baseUser.full_name ?? baseUser.email ?? id);
-  const validReportCount = typeof detail.valid_report_count === 'number' ? detail.valid_report_count : 0;
+  const rawEmail = String(baseUser.email ?? '');
+  const cleanDisplayEmail = rawEmail.toLowerCase().endsWith('@phone.purple.internal') ? '' : rawEmail;
+  const displayName = String(
+    profile?.full_name ??
+      profile?.display_name ??
+      baseUser.full_name ??
+      baseUser.display_name ??
+      cleanDisplayEmail ??
+      baseUser.phone_e164 ??
+      id,
+  );
+  const displayPhone = baseUser.phone ?? baseUser.phone_e164;
+  const rawGender = String(profile?.gender ?? baseUser.gender ?? '').toLowerCase();
+  const genderLabel =
+    rawGender === 'man'
+      ? 'Boy / Man'
+      : rawGender === 'woman'
+        ? 'Girl / Woman'
+        : rawGender === 'non_binary'
+          ? 'Non-binary'
+          : rawGender === 'other'
+            ? 'Other'
+            : '';
+  const validReportCount =
+    typeof detail.valid_report_count === 'number'
+      ? detail.valid_report_count
+      : typeof detail.valid_reports_count === 'number'
+        ? detail.valid_reports_count
+        : 0;
   const photos = Array.isArray(detail.photos) ? detail.photos : [];
   const subscriptions = Array.isArray(detail.subscriptions) ? detail.subscriptions : [];
-  const modActions = Array.isArray(detail.moderation_actions) ? detail.moderation_actions : [];
+  const modActions = Array.isArray(detail.moderation_actions)
+    ? detail.moderation_actions
+    : Array.isArray(detail.moderation_history)
+      ? detail.moderation_history
+      : [];
 
   return (
     <div className="space-y-6">
@@ -229,12 +259,14 @@ export function UserDetailPage() {
               )}
             </div>
             <dl className="grid grid-cols-1 gap-x-6 gap-y-3 text-xs sm:grid-cols-2">
-              <DetailRow label="Email" value={baseUser.email} />
-              <DetailRow label="Phone" value={baseUser.phone} />
+              <DetailRow label="Full Name" value={profile?.full_name ?? baseUser.full_name} />
+              <DetailRow label="Gender" value={genderLabel || profile?.gender || baseUser.gender} />
+              <DetailRow label="Email" value={cleanDisplayEmail} />
+              <DetailRow label="Phone" value={displayPhone} />
+              <DetailRow label="Age / DOB" value={[profile?.age ? `${profile.age} yrs` : null, profile?.date_of_birth].filter(Boolean).join(' · ')} />
+              <DetailRow label="City / State" value={[profile?.city, profile?.state].filter(Boolean).join(', ')} />
               <DetailRow label="Status" value={accountStatus} />
               <DetailRow label="Joined" value={formatDateTime(baseUser.created_at as string)} />
-              <DetailRow label="Gender" value={profile?.gender ?? baseUser.gender} />
-              <DetailRow label="City / State" value={[profile?.city, profile?.state].filter(Boolean).join(', ')} />
               <DetailRow label="Bio" value={profile?.bio} span2 />
             </dl>
           </section>

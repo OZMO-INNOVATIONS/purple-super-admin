@@ -61,7 +61,7 @@ export const adminApi = {
 
   // 4. User Management
   listUsers: async (
-    params: { status?: AccountStatus | ''; search?: string; limit?: number; offset?: number },
+    params: { status?: AccountStatus | ''; gender?: string; search?: string; limit?: number; offset?: number },
     signal?: AbortSignal,
   ): Promise<ApiResult<AdminUserListItem[]>> => {
     const res = await apiRequest<unknown>('/users', { query: params, signal });

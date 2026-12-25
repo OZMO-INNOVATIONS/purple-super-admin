@@ -142,8 +142,17 @@ export function DashboardPage() {
   }, [s]);
 
   // Queue clearance progress ratio
-  const totalAccounts = (s?.active_users ?? 0) + (s?.suspended_users ?? 0) + (s?.banned_users ?? 0);
+  const totalAccounts =
+    s?.total_users ??
+    (s?.active_users ?? 0) + (s?.suspended_users ?? 0) + (s?.banned_users ?? 0);
   const healthyRatio = totalAccounts > 0 ? Math.round(((s?.active_users ?? 0) / totalAccounts) * 100) : 0;
+  const gb = s?.gender_breakdown;
+  const boysCount = gb?.men ?? 0;
+  const girlsCount = gb?.women ?? 0;
+  const otherGenderCount = (gb?.non_binary ?? 0) + (gb?.other ?? 0) + (gb?.unspecified ?? 0);
+  const profiledGenderTotal = Math.max(1, boysCount + girlsCount);
+  const boysPct = boysCount + girlsCount > 0 ? Math.round((boysCount / profiledGenderTotal) * 100) : 0;
+  const girlsPct = boysCount + girlsCount > 0 ? 100 - boysPct : 0;
 
   // Filter Recent Activities table
   const filteredLogs = useMemo(() => {
@@ -315,6 +324,62 @@ export function DashboardPage() {
                 <span className="tabular-nums text-[var(--text-muted)]">
                   of {formatNumber(totalAccounts)} total
                 </span>
+              </div>
+            </section>
+
+            {/* Gender Breakdown Card (Boys / Men vs Girls / Women) */}
+            <section className="surface-card p-6">
+              <div className="flex items-center justify-between">
+                <h2 className="text-sm font-semibold text-[var(--text-primary)]">
+                  Users by Gender
+                </h2>
+                <Link
+                  to="/super-admin/users"
+                  className="text-xs font-semibold text-[var(--purple-primary)] hover:underline"
+                >
+                  View all
+                </Link>
+              </div>
+              <div className="mt-4 grid grid-cols-3 gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => navigate('/super-admin/users?gender=man')}
+                  className="cursor-pointer rounded-2xl border border-[var(--border-default)] bg-[var(--bg-subtle)]/55 p-3 text-left transition hover:border-blue-400"
+                >
+                  <p className="text-[10px] font-medium text-[var(--text-secondary)]">Boys / Men</p>
+                  <p className="tabular-nums mt-1 text-xl font-bold text-[var(--text-primary)]">
+                    {formatNumber(boysCount)}
+                  </p>
+                  <span className="mt-1 inline-block text-[10px] font-semibold text-blue-500">
+                    {boysPct}%
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigate('/super-admin/users?gender=woman')}
+                  className="cursor-pointer rounded-2xl border border-[var(--border-default)] bg-[var(--bg-subtle)]/55 p-3 text-left transition hover:border-[var(--purple-primary)]"
+                >
+                  <p className="text-[10px] font-medium text-[var(--text-secondary)]">Girls / Women</p>
+                  <p className="tabular-nums mt-1 text-xl font-bold text-[var(--text-primary)]">
+                    {formatNumber(girlsCount)}
+                  </p>
+                  <span className="mt-1 inline-block text-[10px] font-semibold text-[var(--purple-primary)]">
+                    {girlsPct}%
+                  </span>
+                </button>
+                <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-subtle)]/55 p-3">
+                  <p className="text-[10px] font-medium text-[var(--text-secondary)]">Other</p>
+                  <p className="tabular-nums mt-1 text-xl font-bold text-[var(--text-primary)]">
+                    {formatNumber(otherGenderCount)}
+                  </p>
+                  <span className="mt-1 inline-block text-[10px] font-semibold text-[var(--text-muted)]">
+                    Unset/Other
+                  </span>
+                </div>
+              </div>
+              <div className="mt-4 flex h-2.5 w-full overflow-hidden rounded-full bg-[var(--bg-subtle)]">
+                <div className="h-full bg-blue-500 transition-all" style={{ width: `${boysPct}%` }} />
+                <div className="h-full bg-[var(--purple-primary)] transition-all" style={{ width: `${girlsPct}%` }} />
               </div>
             </section>
 
