@@ -1,0 +1,315 @@
+import type {
+  AccountStatus,
+  AdminAppealItem,
+  AdminMeResponse,
+  AdminPaymentItem,
+  AdminRefundItem,
+  AdminReportItem,
+  AdminRoleItem,
+  AdminStaffItem,
+  AdminSubscriptionItem,
+  AdminUserDetailResponse,
+  AdminUserListItem,
+  AdminVerificationItem,
+  AnalyticsSummary,
+  AppealReviewRequest,
+  AppealStatus,
+  AssignStaffRequest,
+  AuditLogItem,
+  BanUserRequest,
+  FeatureFlagItem,
+  ModerationActionItem,
+  PlanEntitlements,
+  PlatformSettingItem,
+  RefundRequest,
+  ReportReviewRequest,
+  ReportReviewResponse,
+  ReportStatus,
+  SubscriptionOverrideRequest,
+  SubscriptionPlanItem,
+  UpdateFeatureFlagRequest,
+  UpdateSettingRequest,
+  UpdateStaffRequest,
+  UpdateUserStatusRequest,
+  VerificationReviewRequest,
+  VerificationStatus,
+} from '@/types/api';
+import { apiRequest, type ApiResult } from './client';
+
+/**
+ * Helper to normalize array responses when backend may return either
+ * an array directly or wrapped in a named collection key.
+ */
+function extractList<T>(data: unknown, key: string): T[] {
+  if (Array.isArray(data)) return data as T[];
+  if (data && typeof data === 'object') {
+    const record = data as Record<string, unknown>;
+    if (Array.isArray(record[key])) return record[key] as T[];
+    if (Array.isArray(record.items)) return record.items as T[];
+  }
+  return [];
+}
+
+export const adminApi = {
+  // 2. Admin Profile
+  me: (signal?: AbortSignal): Promise<ApiResult<AdminMeResponse>> =>
+    apiRequest<AdminMeResponse>('/me', { signal }),
+
+  // 3. Dashboard Analytics
+  analyticsSummary: (signal?: AbortSignal): Promise<ApiResult<AnalyticsSummary>> =>
+    apiRequest<AnalyticsSummary>('/analytics/summary', { signal }),
+
+  // 4. User Management
+  listUsers: async (
+    params: { status?: AccountStatus | ''; search?: string; limit?: number; offset?: number },
+    signal?: AbortSignal,
+  ): Promise<ApiResult<AdminUserListItem[]>> => {
+    const res = await apiRequest<unknown>('/users', { query: params, signal });
+    return {
+      data: extractList<AdminUserListItem>(res.data, 'users'),
+      meta: res.meta,
+      requestId: res.requestId,
+    };
+  },
+
+  getUser: (userId: string, signal?: AbortSignal): Promise<ApiResult<AdminUserDetailResponse>> =>
+    apiRequest<AdminUserDetailResponse>(`/users/${encodeURIComponent(userId)}`, { signal }),
+
+  updateUserStatus: (userId: string, body: UpdateUserStatusRequest) =>
+    apiRequest<Record<string, unknown>>(`/users/${encodeURIComponent(userId)}/status`, {
+      method: 'PATCH',
+      body,
+    }),
+
+  banUser: (userId: string, body: BanUserRequest) =>
+    apiRequest<Record<string, unknown>>(`/users/${encodeURIComponent(userId)}/ban`, {
+      method: 'POST',
+      body,
+    }),
+
+  unbanUser: (userId: string, body: BanUserRequest) =>
+    apiRequest<Record<string, unknown>>(`/users/${encodeURIComponent(userId)}/unban`, {
+      method: 'POST',
+      body,
+    }),
+
+  // 5. Report Queue & Auto-Ban
+  listReports: async (
+    params: {
+      status?: ReportStatus | '';
+      reason?: string;
+      reported_user_id?: string;
+      limit?: number;
+      offset?: number;
+    },
+    signal?: AbortSignal,
+  ): Promise<ApiResult<AdminReportItem[]>> => {
+    const res = await apiRequest<unknown>('/reports', { query: params, signal });
+    return {
+      data: extractList<AdminReportItem>(res.data, 'reports'),
+      meta: res.meta,
+      requestId: res.requestId,
+    };
+  },
+
+  getReport: (reportId: string, signal?: AbortSignal): Promise<ApiResult<AdminReportItem>> =>
+    apiRequest<AdminReportItem>(`/reports/${encodeURIComponent(reportId)}`, { signal }),
+
+  reviewReport: (reportId: string, body: ReportReviewRequest): Promise<ApiResult<ReportReviewResponse>> =>
+    apiRequest<ReportReviewResponse>(`/reports/${encodeURIComponent(reportId)}/review`, {
+      method: 'POST',
+      body,
+    }),
+
+  // 6. Appeals
+  listAppeals: async (
+    params: { status?: AppealStatus | ''; limit?: number; offset?: number },
+    signal?: AbortSignal,
+  ): Promise<ApiResult<AdminAppealItem[]>> => {
+    const res = await apiRequest<unknown>('/appeals', { query: params, signal });
+    return {
+      data: extractList<AdminAppealItem>(res.data, 'appeals'),
+      meta: res.meta,
+      requestId: res.requestId,
+    };
+  },
+
+  reviewAppeal: (appealId: string, body: AppealReviewRequest) =>
+    apiRequest<Record<string, unknown>>(`/appeals/${encodeURIComponent(appealId)}/review`, {
+      method: 'POST',
+      body,
+    }),
+
+  // 7. Live Photo Verification
+  listVerifications: async (
+    params: { status?: VerificationStatus | ''; limit?: number; offset?: number },
+    signal?: AbortSignal,
+  ): Promise<ApiResult<AdminVerificationItem[]>> => {
+    const res = await apiRequest<unknown>('/verifications', { query: params, signal });
+    return {
+      data: extractList<AdminVerificationItem>(res.data, 'verifications'),
+      meta: res.meta,
+      requestId: res.requestId,
+    };
+  },
+
+  getVerification: (verificationId: string, signal?: AbortSignal): Promise<ApiResult<AdminVerificationItem>> =>
+    apiRequest<AdminVerificationItem>(`/verifications/${encodeURIComponent(verificationId)}`, { signal }),
+
+  reviewVerification: (verificationId: string, body: VerificationReviewRequest) =>
+    apiRequest<Record<string, unknown>>(`/verifications/${encodeURIComponent(verificationId)}/review`, {
+      method: 'POST',
+      body,
+    }),
+
+  // 8. Payments, Refunds & Subscriptions
+  listPayments: async (
+    params: { status?: string; user_id?: string; limit?: number; offset?: number },
+    signal?: AbortSignal,
+  ): Promise<ApiResult<AdminPaymentItem[]>> => {
+    const res = await apiRequest<unknown>('/payments', { query: params, signal });
+    return {
+      data: extractList<AdminPaymentItem>(res.data, 'payments'),
+      meta: res.meta,
+      requestId: res.requestId,
+    };
+  },
+
+  refundPayment: (paymentId: string, body: RefundRequest) =>
+    apiRequest<Record<string, unknown>>(`/payments/${encodeURIComponent(paymentId)}/refund`, {
+      method: 'POST',
+      body,
+    }),
+
+  listRefunds: async (
+    params: { limit?: number; offset?: number } = {},
+    signal?: AbortSignal,
+  ): Promise<ApiResult<AdminRefundItem[]>> => {
+    const res = await apiRequest<unknown>('/refunds', { query: params, signal });
+    return {
+      data: extractList<AdminRefundItem>(res.data, 'refunds'),
+      meta: res.meta,
+      requestId: res.requestId,
+    };
+  },
+
+  listSubscriptions: async (
+    params: { status?: string; user_id?: string; limit?: number; offset?: number },
+    signal?: AbortSignal,
+  ): Promise<ApiResult<AdminSubscriptionItem[]>> => {
+    const res = await apiRequest<unknown>('/subscriptions', { query: params, signal });
+    return {
+      data: extractList<AdminSubscriptionItem>(res.data, 'subscriptions'),
+      meta: res.meta,
+      requestId: res.requestId,
+    };
+  },
+
+  overrideSubscription: (subscriptionId: string, body: SubscriptionOverrideRequest) =>
+    apiRequest<Record<string, unknown>>(`/subscriptions/${encodeURIComponent(subscriptionId)}/override`, {
+      method: 'POST',
+      body,
+    }),
+
+  // 9. Moderation History & Audit Logs
+  listModerationActions: async (
+    params: { target_user_id?: string; limit?: number; offset?: number },
+    signal?: AbortSignal,
+  ): Promise<ApiResult<ModerationActionItem[]>> => {
+    const res = await apiRequest<unknown>('/moderation-actions', { query: params, signal });
+    return {
+      data: extractList<ModerationActionItem>(res.data, 'actions'),
+      meta: res.meta,
+      requestId: res.requestId,
+    };
+  },
+
+  listAuditLogs: async (
+    params: { action?: string; resource_type?: string; limit?: number; offset?: number },
+    signal?: AbortSignal,
+  ): Promise<ApiResult<AuditLogItem[]>> => {
+    const res = await apiRequest<unknown>('/audit-logs', { query: params, signal });
+    return {
+      data: extractList<AuditLogItem>(res.data, 'audit_logs'),
+      meta: res.meta,
+      requestId: res.requestId,
+    };
+  },
+
+  // 10. Staff & RBAC (super_admin ONLY)
+  listRoles: async (signal?: AbortSignal): Promise<ApiResult<AdminRoleItem[]>> => {
+    const res = await apiRequest<unknown>('/roles', { signal });
+    return {
+      data: extractList<AdminRoleItem>(res.data, 'roles'),
+      meta: res.meta,
+      requestId: res.requestId,
+    };
+  },
+
+  listStaff: async (signal?: AbortSignal): Promise<ApiResult<AdminStaffItem[]>> => {
+    const res = await apiRequest<unknown>('/staff', { signal });
+    return {
+      data: extractList<AdminStaffItem>(res.data, 'staff'),
+      meta: res.meta,
+      requestId: res.requestId,
+    };
+  },
+
+  assignStaff: (body: AssignStaffRequest) =>
+    apiRequest<AdminStaffItem>('/staff', {
+      method: 'POST',
+      body,
+    }),
+
+  updateStaff: (userId: string, body: UpdateStaffRequest) =>
+    apiRequest<AdminStaffItem>(`/staff/${encodeURIComponent(userId)}`, {
+      method: 'PATCH',
+      body,
+    }),
+
+  // 11. Settings, Feature Flags & Plan Entitlements
+  listSettings: async (signal?: AbortSignal): Promise<ApiResult<PlatformSettingItem[]>> => {
+    const res = await apiRequest<unknown>('/settings', { signal });
+    return {
+      data: extractList<PlatformSettingItem>(res.data, 'settings'),
+      meta: res.meta,
+      requestId: res.requestId,
+    };
+  },
+
+  updateSetting: (key: string, body: UpdateSettingRequest) =>
+    apiRequest<PlatformSettingItem>(`/settings/${encodeURIComponent(key)}`, {
+      method: 'PUT',
+      body,
+    }),
+
+  listFeatureFlags: async (signal?: AbortSignal): Promise<ApiResult<FeatureFlagItem[]>> => {
+    const res = await apiRequest<unknown>('/feature-flags', { signal });
+    return {
+      data: extractList<FeatureFlagItem>(res.data, 'feature_flags'),
+      meta: res.meta,
+      requestId: res.requestId,
+    };
+  },
+
+  updateFeatureFlag: (key: string, body: UpdateFeatureFlagRequest) =>
+    apiRequest<FeatureFlagItem>(`/feature-flags/${encodeURIComponent(key)}`, {
+      method: 'PUT',
+      body,
+    }),
+
+  listPlans: async (signal?: AbortSignal): Promise<ApiResult<SubscriptionPlanItem[]>> => {
+    const res = await apiRequest<unknown>('/plans', { signal });
+    return {
+      data: extractList<SubscriptionPlanItem>(res.data, 'plans'),
+      meta: res.meta,
+      requestId: res.requestId,
+    };
+  },
+
+  updatePlanEntitlements: (planId: string, body: PlanEntitlements) =>
+    apiRequest<SubscriptionPlanItem>(`/plans/${encodeURIComponent(planId)}/entitlements`, {
+      method: 'PUT',
+      body,
+    }),
+};
