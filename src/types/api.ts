@@ -100,6 +100,12 @@ export interface AdminUserListItem {
   avatar_url?: string | null;
   city?: string | null;
   state?: string | null;
+  has_location?: boolean;
+  location_city?: string | null;
+  location_state?: string | null;
+  location_visibility?: boolean | null;
+  location_updated_at?: string | null;
+  location_accuracy_meters?: number | null;
   bio?: string | null;
   gender?: string | null;
   age?: number | null;
@@ -116,11 +122,33 @@ export interface AdminUserDetailResponse {
   account?: Record<string, unknown>;
   profile?: Record<string, unknown> | null;
   preferences?: Record<string, unknown> | null;
+  location?: {
+    city?: string | null;
+    state?: string | null;
+    country_code?: string | null;
+    accuracy_meters?: number | null;
+    location_visibility?: boolean;
+    location_updated_at?: string | null;
+    is_manual?: boolean;
+    approx_area?: string | null;
+  } | null;
   photos?: Array<{
     id?: string;
     url?: string;
     signed_url?: string;
+    thumbnail_url?: string;
+    medium_url?: string;
+    large_url?: string;
     storage_path?: string;
+    thumbnail_path?: string;
+    medium_path?: string;
+    large_path?: string;
+    mime_type?: string;
+    file_size_bytes?: number;
+    width_px?: number;
+    height_px?: number;
+    moderation_status?: 'approved' | 'pending' | 'flagged' | 'removed';
+    moderation_reason?: string | null;
     is_primary?: boolean;
     created_at?: string;
   }>;
@@ -419,4 +447,53 @@ export interface SubscriptionPlanItem {
   is_active?: boolean;
   entitlements?: PlanEntitlements | null;
   [key: string]: unknown;
+}
+
+// 12. Call Metadata Monitoring (NO audio/video recordings)
+export interface AdminCallItem {
+  id: string;
+  match_id?: string;
+  conversation_id?: string;
+  caller_id: string;
+  callee_id: string;
+  call_type: 'audio' | 'video';
+  status: string;
+  duration_seconds: number;
+  ice_server_mode?: string | null;
+  end_reason?: string | null;
+  reported_flag: boolean;
+  report_reason?: string | null;
+  created_at: string;
+  accepted_at?: string | null;
+  ended_at?: string | null;
+}
+
+// 13. Location System Health (Live aggregate + recent city/state updates, ZERO exact coordinates)
+export interface RecentLocationItem {
+  user_id: string;
+  full_name: string;
+  gender?: string | null;
+  account_status?: string | null;
+  city?: string | null;
+  state?: string | null;
+  country_code?: string | null;
+  accuracy_meters?: number | null;
+  location_visibility: boolean;
+  location_updated_at: string | null;
+}
+
+export interface LocationHealthResponse {
+  total_users_with_location: number;
+  visible_users: number;
+  hidden_users: number;
+  stale_locations: number;
+  last_location_update_at: string | null;
+  recent_locations?: RecentLocationItem[];
+  settings: {
+    location_feature_enabled: boolean;
+    location_default_radius_km: number;
+    location_max_radius_km: number;
+    location_stale_hours: number;
+    location_min_accuracy_meters: number;
+  };
 }

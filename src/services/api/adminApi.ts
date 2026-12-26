@@ -1,6 +1,7 @@
 import type {
   AccountStatus,
   AdminAppealItem,
+  AdminCallItem,
   AdminMeResponse,
   AdminPaymentItem,
   AdminRefundItem,
@@ -18,6 +19,7 @@ import type {
   AuditLogItem,
   BanUserRequest,
   FeatureFlagItem,
+  LocationHealthResponse,
   ModerationActionItem,
   PlanEntitlements,
   PlatformSettingItem,
@@ -92,6 +94,18 @@ export const adminApi = {
       method: 'POST',
       body,
     }),
+
+  moderatePhoto: (photoId: string, body: { moderation_status: 'approved' | 'flagged' | 'removed'; reason: string }) =>
+    apiRequest<Record<string, unknown>>(`/photos/${encodeURIComponent(photoId)}/moderation`, {
+      method: 'PATCH',
+      body,
+    }),
+
+  removeUserPhoto: (userId: string, photoId: string, reason: string) =>
+    apiRequest<Record<string, unknown>>(
+      `/users/${encodeURIComponent(userId)}/photos/${encodeURIComponent(photoId)}`,
+      { method: 'DELETE', body: { reason } },
+    ),
 
   // 5. Report Queue & Auto-Ban
   listReports: async (
@@ -312,4 +326,35 @@ export const adminApi = {
       method: 'PUT',
       body,
     }),
+
+  // 12. Call Metadata Monitoring (NO audio/video recordings stored by default)
+  listCalls: async (
+    params: { status?: string; flagged?: boolean; limit?: number; offset?: number } = {},
+    signal?: AbortSignal,
+  ): Promise<ApiResult<AdminCallItem[]>> => {
+    const res = await apiRequest<unknown>('/calls', {
+      query: {
+        status: params.status,
+        flagged: params.flagged ? 'true' : undefined,
+        limit: params.limit,
+        offset: params.offset,
+      },
+      signal,
+    });
+    return {
+      data: extractList<AdminCallItem>(res.data, 'calls'),
+      meta: res.meta,
+      requestId: res.requestId,
+    };
+  },
+
+  flagCall: (callId: string, body: { reported_flag: boolean; reason: string }) =>
+    apiRequest<AdminCallItem>(`/calls/${encodeURIComponent(callId)}/flag`, {
+      method: 'POST',
+      body,
+    }),
+
+  // 13. Location System Health (aggregate stats only, ZERO coordinates)
+  getLocationHealth: (signal?: AbortSignal): Promise<ApiResult<LocationHealthResponse>> =>
+    apiRequest<LocationHealthResponse>('/location/health', { signal }),
 };

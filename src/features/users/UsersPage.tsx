@@ -75,6 +75,7 @@ export function UsersPage() {
 
   const usersQuery = useQuery({
     queryKey: ['users', { status, gender, search, limit: PAGE_SIZE, offset }],
+    refetchInterval: 15_000,
     queryFn: ({ signal }) =>
       adminApi.listUsers(
         {
@@ -140,8 +141,29 @@ export function UsersPage() {
         accessorKey: 'city',
         header: 'Location',
         cell: ({ row }) => {
-          const parts = [row.original.city, row.original.state].filter(Boolean);
-          return <span className="text-xs text-[var(--text-secondary)]">{parts.join(', ') || '—'}</span>;
+          const u = row.original;
+          const parts = [u.location_city ?? u.city, u.location_state ?? u.state].filter(Boolean);
+          const isHidden = u.location_visibility === false;
+          return (
+            <div className="text-xs">
+              <div className="flex items-center gap-1.5 text-[var(--text-primary)]">
+                {u.has_location && (
+                  <span
+                    className={`inline-block h-1.5 w-1.5 rounded-full ${
+                      isHidden ? 'bg-amber-500' : 'bg-emerald-500'
+                    }`}
+                  />
+                )}
+                <span>{parts.join(', ') || '—'}</span>
+              </div>
+              {u.location_updated_at && (
+                <p className="text-[10px] text-[var(--text-muted)]">
+                  {isHidden ? 'Hidden · ' : ''}
+                  {formatDateTime(u.location_updated_at)}
+                </p>
+              )}
+            </div>
+          );
         },
       },
       {

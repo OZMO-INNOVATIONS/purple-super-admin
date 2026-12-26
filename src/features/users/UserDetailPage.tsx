@@ -41,6 +41,7 @@ export function UserDetailPage() {
 
   const userQuery = useQuery({
     queryKey: ['users', 'detail', id],
+    refetchInterval: 10_000,
     queryFn: ({ signal }) => adminApi.getUser(id, signal).then((r) => r.data),
     enabled: Boolean(id),
   });
@@ -105,6 +106,33 @@ export function UserDetailPage() {
       await invalidateUser();
     },
     onError: (err) => toast.error('Unban failed', normalizeErrorMessage(err)),
+  });
+
+  const removePhotoMutation = useMutation({
+    mutationFn: ({ photoId, reason }: { photoId: string; reason: string }) =>
+      adminApi.removeUserPhoto(id, photoId, reason),
+    onSuccess: async () => {
+      toast.success('Photo removed', 'All 3 image variants deleted and action logged.');
+      await invalidateUser();
+    },
+    onError: (err) => toast.error('Photo removal failed', normalizeErrorMessage(err)),
+  });
+
+  const moderatePhotoMutation = useMutation({
+    mutationFn: ({
+      photoId,
+      status,
+      reason,
+    }: {
+      photoId: string;
+      status: 'approved' | 'flagged';
+      reason: string;
+    }) => adminApi.moderatePhoto(photoId, { moderation_status: status, reason }),
+    onSuccess: async () => {
+      toast.success('Photo moderation updated', 'Status saved to audit ledger.');
+      await invalidateUser();
+    },
+    onError: (err) => toast.error('Moderation update failed', normalizeErrorMessage(err)),
   });
 
   if (userQuery.isLoading) {
@@ -264,7 +292,36 @@ export function UserDetailPage() {
               <DetailRow label="Email" value={cleanDisplayEmail} />
               <DetailRow label="Phone" value={displayPhone} />
               <DetailRow label="Age / DOB" value={[profile?.age ? `${profile.age} yrs` : null, profile?.date_of_birth].filter(Boolean).join(' · ')} />
-              <DetailRow label="City / State" value={[profile?.city, profile?.state].filter(Boolean).join(', ')} />
+              <DetailRow
+                label="Live Location"
+                value={
+                  [detail.location?.city ?? profile?.city, detail.location?.state ?? profile?.state]
+                    .filter(Boolean)
+                    .join(', ') || 'Not captured yet'
+                }
+              />
+              <DetailRow
+                label="Location Status"
+                value={
+                  detail.location
+                    ? `${detail.location.location_visibility ? 'Visible' : 'Hidden'}${
+                        detail.location.accuracy_meters != null
+                          ? ` · ±${Math.round(detail.location.accuracy_meters)}m`
+                          : ''
+                      }${
+                        detail.location.location_updated_at
+                          ? ` · ${formatDateTime(detail.location.location_updated_at)}`
+                          : ''
+                      }`
+                    : 'No GPS reading yet'
+                }
+              />
+              {detail.location?.approx_area && (
+                <DetailRow
+                  label="Approx. Area (~1km)"
+                  value={detail.location.approx_area}
+                />
+              )}
               <DetailRow label="Status" value={accountStatus} />
               <DetailRow label="Joined" value={formatDateTime(baseUser.created_at as string)} />
               <DetailRow label="Bio" value={profile?.bio} span2 />
@@ -279,26 +336,86 @@ export function UserDetailPage() {
             {photos.length === 0 ? (
               <p className="text-xs text-[var(--text-secondary)]">No photos attached to this account.</p>
             ) : (
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {photos.map((photo, idx) => {
-                  const src = photo.signed_url || photo.url;
+                  const previewSrc = photo.medium_url || photo.signed_url || photo.thumbnail_url || photo.url;
+                  const fullSrc = photo.large_url || previewSrc;
+                  const modStatus = photo.moderation_status ?? 'approved';
+                  const kb = photo.file_size_bytes ? `${Math.round(photo.file_size_bytes / 1024)} KB` : null;
                   return (
                     <div
                       key={photo.id ?? idx}
-                      className="overflow-hidden rounded-lg border border-[var(--border-default)] bg-[var(--bg-subtle)]"
+                      className="overflow-hidden rounded-xl border border-[var(--border-default)] bg-[var(--bg-subtle)]"
                     >
-                      {src ? (
-                        <img
-                          src={src}
-                          alt={`User photo ${idx + 1}`}
-                          className="aspect-[3/4] w-full object-cover"
-                          loading="lazy"
-                        />
-                      ) : (
-                        <div className="flex aspect-[3/4] items-center justify-center p-2 text-center text-[11px] text-[var(--text-muted)]">
-                          Private media path
+                      <a
+                        href={fullSrc || undefined}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="block"
+                      >
+                        {previewSrc && modStatus !== 'removed' ? (
+                          <img
+                            src={previewSrc}
+                            alt={`User photo ${idx + 1}`}
+                            className="aspect-[3/4] w-full object-cover"
+                            loading="lazy"
+                          />
+                        ) : (
+                          <div className="flex aspect-[3/4] items-center justify-center p-2 text-center text-[11px] text-[var(--text-muted)]">
+                            {modStatus === 'removed' ? 'Removed by moderation' : 'Private media path'}
+                          </div>
+                        )}
+                      </a>
+                      <div className="space-y-2 border-t border-[var(--border-default)] bg-[var(--bg-surface)] p-2.5 text-[11px]">
+                        <div className="flex items-center justify-between gap-2">
+                          <Badge
+                            tone={
+                              modStatus === 'approved'
+                                ? 'success'
+                                : modStatus === 'flagged'
+                                  ? 'warning'
+                                  : 'danger'
+                            }
+                          >
+                            {modStatus}
+                          </Badge>
+                          <span className="text-[var(--text-muted)]">
+                            {[photo.mime_type?.replace('image/', '').toUpperCase(), kb].filter(Boolean).join(' · ') || '—'}
+                          </span>
                         </div>
-                      )}
+                        {can('reports:review') && photo.id && modStatus !== 'removed' && (
+                          <div className="flex gap-1.5">
+                            <Button
+                              variant="outline"
+                              size="xs"
+                              onClick={() =>
+                                moderatePhotoMutation.mutate({
+                                  photoId: photo.id!,
+                                  status: modStatus === 'flagged' ? 'approved' : 'flagged',
+                                  reason:
+                                    modStatus === 'flagged'
+                                      ? 'Approved after admin review'
+                                      : 'Flagged for moderation review',
+                                })
+                              }
+                            >
+                              {modStatus === 'flagged' ? 'Approve' : 'Flag'}
+                            </Button>
+                            <Button
+                              variant="danger"
+                              size="xs"
+                              onClick={() =>
+                                removePhotoMutation.mutate({
+                                  photoId: photo.id!,
+                                  reason: 'Policy-violating photo removed by admin',
+                                })
+                              }
+                            >
+                              Remove
+                            </Button>
+                          </div>
+                        )}
+                      </div>
                     </div>
                   );
                 })}
