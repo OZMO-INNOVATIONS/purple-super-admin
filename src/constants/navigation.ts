@@ -61,7 +61,7 @@ export const SIDEBAR_NAV_GROUPS: NavGroup[] = [
         path: '/super-admin/analytics',
         icon: BarChart3,
         permission: 'analytics:read',
-        status: 'partial',
+        status: 'live',
       },
     ],
   },
@@ -124,7 +124,7 @@ export const SIDEBAR_NAV_GROUPS: NavGroup[] = [
         path: '/super-admin/matching',
         icon: HeartHandshake,
         permission: ['analytics:read', 'settings:write'],
-        status: 'partial',
+        status: 'live',
       },
       {
         id: 'discovery',
@@ -132,7 +132,7 @@ export const SIDEBAR_NAV_GROUPS: NavGroup[] = [
         path: '/super-admin/discovery',
         icon: Compass,
         permission: 'settings:write',
-        status: 'partial',
+        status: 'live',
       },
       {
         id: 'messaging',
@@ -140,7 +140,7 @@ export const SIDEBAR_NAV_GROUPS: NavGroup[] = [
         path: '/super-admin/messaging',
         icon: MessageSquare,
         permission: 'settings:write',
-        status: 'partial',
+        status: 'live',
       },
     ],
   },
@@ -200,7 +200,7 @@ export const SIDEBAR_NAV_GROUPS: NavGroup[] = [
         path: '/super-admin/notifications',
         icon: Bell,
         permission: 'settings:write',
-        status: 'planned',
+        status: 'live',
       },
       {
         id: 'settings',
@@ -216,7 +216,7 @@ export const SIDEBAR_NAV_GROUPS: NavGroup[] = [
         path: '/super-admin/system-health',
         icon: Activity,
         permission: 'analytics:read',
-        status: 'partial',
+        status: 'live',
       },
       {
         id: 'storage',
@@ -232,7 +232,7 @@ export const SIDEBAR_NAV_GROUPS: NavGroup[] = [
         path: '/super-admin/security',
         icon: Shield,
         permission: 'analytics:read',
-        status: 'partial',
+        status: 'live',
       },
       {
         id: 'audit-logs',

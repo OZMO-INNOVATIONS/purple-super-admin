@@ -3,6 +3,7 @@ import type {
   AdminAppealItem,
   AdminCallItem,
   AdminMeResponse,
+  AdminNotificationItem,
   AdminPaymentItem,
   AdminRefundItem,
   AdminReportItem,
@@ -12,25 +13,41 @@ import type {
   AdminUserDetailResponse,
   AdminUserListItem,
   AdminVerificationItem,
+  AnalyticsExportResponse,
+  AnalyticsRetentionResponse,
+  AnalyticsRevenueResponse,
   AnalyticsSummary,
+  AnalyticsTimeseriesResponse,
   AppealReviewRequest,
   AppealStatus,
   AssignStaffRequest,
   AuditLogItem,
   BanUserRequest,
+  DiscoveryStatsResponse,
+  FailedWebhookItem,
   FeatureFlagItem,
   LocationHealthResponse,
+  MatchingHistoryItem,
+  MatchingStatsResponse,
+  MessagingDeliveryFailuresResponse,
+  MessagingStatsResponse,
   ModerationActionItem,
+  NotificationDeliveryReportResponse,
+  NotificationTemplateItem,
   PlanEntitlements,
   PlatformSettingItem,
   RefundRequest,
   ReportReviewRequest,
   ReportReviewResponse,
   ReportStatus,
+  SecuritySummaryResponse,
+  SendNotificationRequest,
+  SendNotificationResponse,
   StorageFileItem,
   StorageOverviewResponse,
   SubscriptionOverrideRequest,
   SubscriptionPlanItem,
+  SystemHealthResponse,
   UpdateFeatureFlagRequest,
   UpdateSettingRequest,
   UpdateStaffRequest,
@@ -391,4 +408,95 @@ export const adminApi = {
       method: 'DELETE',
       body,
     }),
+
+  // 15. Analytics Extended
+  analyticsTimeseries: (days = 30, signal?: AbortSignal): Promise<ApiResult<AnalyticsTimeseriesResponse>> =>
+    apiRequest<AnalyticsTimeseriesResponse>('/analytics/timeseries', { query: { days }, signal }),
+
+  analyticsRetention: (signal?: AbortSignal): Promise<ApiResult<AnalyticsRetentionResponse>> =>
+    apiRequest<AnalyticsRetentionResponse>('/analytics/retention', { signal }),
+
+  analyticsRevenue: (months = 6, signal?: AbortSignal): Promise<ApiResult<AnalyticsRevenueResponse>> =>
+    apiRequest<AnalyticsRevenueResponse>('/analytics/revenue', { query: { months }, signal }),
+
+  analyticsExport: (days = 30, signal?: AbortSignal): Promise<ApiResult<AnalyticsExportResponse>> =>
+    apiRequest<AnalyticsExportResponse>('/analytics/export', { query: { days }, signal }),
+
+  // 16. Matching Operations
+  matchingStats: (signal?: AbortSignal): Promise<ApiResult<MatchingStatsResponse>> =>
+    apiRequest<MatchingStatsResponse>('/matching/stats', { signal }),
+
+  listMatchingUnmatches: async (
+    params: { status?: string; limit?: number; offset?: number } = {},
+    signal?: AbortSignal,
+  ): Promise<ApiResult<MatchingHistoryItem[]>> => {
+    const res = await apiRequest<unknown>('/matching/unmatches', { query: params, signal });
+    return {
+      data: extractList<MatchingHistoryItem>(res.data, 'matches'),
+      meta: res.meta,
+      requestId: res.requestId,
+    };
+  },
+
+  // 17. Discovery Stats
+  discoveryStats: (signal?: AbortSignal): Promise<ApiResult<DiscoveryStatsResponse>> =>
+    apiRequest<DiscoveryStatsResponse>('/discovery/stats', { signal }),
+
+  // 18. Messaging Stats & Delivery Failures
+  messagingStats: (signal?: AbortSignal): Promise<ApiResult<MessagingStatsResponse>> =>
+    apiRequest<MessagingStatsResponse>('/messaging/stats', { signal }),
+
+  messagingDeliveryFailures: (
+    params: { limit?: number; offset?: number } = {},
+    signal?: AbortSignal,
+  ): Promise<ApiResult<MessagingDeliveryFailuresResponse>> =>
+    apiRequest<MessagingDeliveryFailuresResponse>('/messaging/delivery-failures', { query: params, signal }),
+
+  // 19. Notifications & Campaigns
+  listNotifications: async (
+    params: { type?: string; push_status?: string; limit?: number; offset?: number } = {},
+    signal?: AbortSignal,
+  ): Promise<ApiResult<AdminNotificationItem[]>> => {
+    const res = await apiRequest<unknown>('/notifications', { query: params, signal });
+    return {
+      data: extractList<AdminNotificationItem>(res.data, 'notifications'),
+      meta: res.meta,
+      requestId: res.requestId,
+    };
+  },
+
+  listNotificationTemplates: async (signal?: AbortSignal): Promise<ApiResult<NotificationTemplateItem[]>> => {
+    const res = await apiRequest<unknown>('/notifications/templates', { signal });
+    return {
+      data: extractList<NotificationTemplateItem>(res.data, 'templates'),
+      meta: res.meta,
+      requestId: res.requestId,
+    };
+  },
+
+  getNotificationDeliveryReports: (signal?: AbortSignal): Promise<ApiResult<NotificationDeliveryReportResponse>> =>
+    apiRequest<NotificationDeliveryReportResponse>('/notifications/delivery-reports', { signal }),
+
+  sendNotification: (body: SendNotificationRequest): Promise<ApiResult<SendNotificationResponse>> =>
+    apiRequest<SendNotificationResponse>('/notifications/send', { method: 'POST', body }),
+
+  // 20. System Health & Failed Webhooks
+  getSystemHealth: (signal?: AbortSignal): Promise<ApiResult<SystemHealthResponse>> =>
+    apiRequest<SystemHealthResponse>('/system-health', { signal }),
+
+  listFailedWebhooks: async (
+    params: { limit?: number; offset?: number } = {},
+    signal?: AbortSignal,
+  ): Promise<ApiResult<FailedWebhookItem[]>> => {
+    const res = await apiRequest<unknown>('/webhooks/failed', { query: params, signal });
+    return {
+      data: extractList<FailedWebhookItem>(res.data, 'webhooks'),
+      meta: res.meta,
+      requestId: res.requestId,
+    };
+  },
+
+  // 21. Security Center
+  getSecuritySummary: (signal?: AbortSignal): Promise<ApiResult<SecuritySummaryResponse>> =>
+    apiRequest<SecuritySummaryResponse>('/security/summary', { signal }),
 };

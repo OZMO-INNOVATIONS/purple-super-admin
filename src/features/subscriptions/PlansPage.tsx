@@ -219,11 +219,11 @@ export function PlansPage() {
           </label>
           <label className="flex cursor-pointer items-center gap-2.5 rounded-lg border border-[var(--border-default)] p-3 text-xs">
             <input type="checkbox" {...form.register('can_initiate_audio_call')} className="accent-[var(--purple-primary)]" />
-            <span>Allow audio calling (LiveKit)</span>
+            <span>Allow audio calling (WebRTC)</span>
           </label>
           <label className="flex cursor-pointer items-center gap-2.5 rounded-lg border border-[var(--border-default)] p-3 text-xs">
             <input type="checkbox" {...form.register('can_initiate_video_call')} className="accent-[var(--purple-primary)]" />
-            <span>Allow video calling (LiveKit)</span>
+            <span>Allow video calling (WebRTC)</span>
           </label>
         </div>
       </Modal>

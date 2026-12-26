@@ -102,23 +102,30 @@ export function DashboardPage() {
 
   const netIncomeMinor = Math.max(0, totalRevenueMinor - totalRefundMinor);
 
-  // Stacked vertical bar chart dataset derived from real payments & refunds by month
+  // Stacked vertical bar chart dataset derived from real payments & refunds (rolling last 8 months)
   const monthlyBarData = useMemo(() => {
-    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug'];
+    const now = new Date();
     const map = new Map<string, { month: string; profit: number; loss: number }>();
-    months.forEach((m) => map.set(m, { month: m, profit: 0, loss: 0 }));
+    for (let i = 7; i >= 0; i--) {
+      const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - i, 1));
+      const key = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
+      const label = d.toLocaleString('en-US', { month: 'short', timeZone: 'UTC' });
+      map.set(key, { month: label, profit: 0, loss: 0 });
+    }
 
     payments.forEach((p) => {
       if (!p.created_at) return;
-      const m = new Date(p.created_at).toLocaleString('en-US', { month: 'short' });
-      const entry = map.get(m);
-      if (entry) entry.profit += Math.round((p.amount_minor ?? 0) / 100);
+      const key = String(p.created_at).slice(0, 7);
+      const entry = map.get(key);
+      if (entry && ['captured', 'succeeded', 'paid', 'partially_refunded', 'refunded'].includes((p.status ?? '').toLowerCase())) {
+        entry.profit += Math.round((p.amount_minor ?? 0) / 100);
+      }
     });
 
     refunds.forEach((r) => {
       if (!r.created_at) return;
-      const m = new Date(r.created_at).toLocaleString('en-US', { month: 'short' });
-      const entry = map.get(m);
+      const key = String(r.created_at).slice(0, 7);
+      const entry = map.get(key);
       if (entry) entry.loss += Math.round((r.amount_minor ?? 0) / 100);
     });
 

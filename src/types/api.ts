@@ -456,6 +456,8 @@ export interface AdminCallItem {
   conversation_id?: string;
   caller_id: string;
   callee_id: string;
+  caller?: UserSummaryLite | null;
+  callee?: UserSummaryLite | null;
   call_type: 'audio' | 'video';
   status: string;
   duration_seconds: number;
@@ -588,4 +590,310 @@ export interface StorageOverviewResponse {
   snapshots: StorageSnapshotItem[];
   billing_note: string;
   generated_at: string;
+}
+
+// 15. Analytics Extended (Timeseries, Retention, Revenue, Export)
+export interface UserSummaryLite {
+  id: string;
+  full_name?: string | null;
+  display_name?: string | null;
+  email?: string | null;
+  phone?: string | null;
+  account_status?: string | null;
+}
+
+export interface AnalyticsTimeseriesPoint {
+  date: string;
+  label: string;
+  signups: number;
+  matches: number;
+  messages: number;
+  revenue_minor: number;
+  refunds_minor: number;
+}
+
+export interface AnalyticsTimeseriesResponse {
+  days: number;
+  series: AnalyticsTimeseriesPoint[];
+  totals: {
+    signups: number;
+    matches: number;
+    messages: number;
+    revenue_minor: number;
+    refunds_minor: number;
+  };
+}
+
+export interface AnalyticsRetentionResponse {
+  total_users: number;
+  active_users: number;
+  dau: number;
+  wau: number;
+  mau: number;
+  dau_mau_ratio_pct: number;
+  onboarding_completed: number;
+  onboarding_completion_pct: number;
+  verified_users: number;
+  verification_rate_pct: number;
+  status_breakdown: Array<{ status: string; count: number }>;
+}
+
+export interface AnalyticsRevenueResponse {
+  currency: string;
+  months: number;
+  gross_revenue_minor: number;
+  refunded_minor: number;
+  net_revenue_minor: number;
+  captured_payments: number;
+  failed_payments: number;
+  active_subscriptions: number;
+  arpu_minor: number;
+  arppu_minor: number;
+  monthly: Array<{
+    month: string;
+    label: string;
+    gross_minor: number;
+    refund_minor: number;
+    net_minor: number;
+    payment_count: number;
+  }>;
+}
+
+export interface AnalyticsExportResponse {
+  filename: string;
+  mime_type: string;
+  csv: string;
+}
+
+// 16. Matching Operations
+export interface MatchingStatsResponse {
+  total_matches: number;
+  active_matches: number;
+  unmatched_matches: number;
+  blocked_matches: number;
+  cancelled_matches: number;
+  rejected_matches: number;
+  total_likes: number;
+  super_likes: number;
+  total_passes: number;
+  total_user_blocks: number;
+  match_rate_pct: number;
+  today_date: string;
+  today: {
+    users: number;
+    likes: number;
+    super_likes: number;
+    passes: number;
+    total_actions: number;
+  };
+}
+
+export interface MatchingHistoryItem {
+  id: string;
+  user_a_id: string;
+  user_b_id: string;
+  status: string;
+  initiated_by?: string | null;
+  unmatched_by?: string | null;
+  unmatched_at?: string | null;
+  cancelled_by?: string | null;
+  cancelled_at?: string | null;
+  rejected_by?: string | null;
+  rejected_at?: string | null;
+  matched_at?: string | null;
+  created_at: string;
+  updated_at: string;
+  user_a?: UserSummaryLite | null;
+  user_b?: UserSummaryLite | null;
+  actor?: UserSummaryLite | null;
+}
+
+// 17. Discovery Stats (Aggregate only)
+export interface DiscoveryStatsResponse {
+  total_profiles: number;
+  discovery_eligible: number;
+  verified_profiles: number;
+  verified_only_filter_users: number;
+  global_mode_users: number;
+  avg_min_age: number;
+  avg_max_age: number;
+  radius_distribution: Array<{ bucket: string; count: number }>;
+  top_areas: Array<{ area: string; count: number }>;
+}
+
+// 18. Messaging Stats & Delivery Failures (no message bodies)
+export interface MessagingStatsResponse {
+  total_conversations: number;
+  active_conversations: number;
+  inactive_conversations: number;
+  total_messages: number;
+  deleted_messages: number;
+  by_type: Array<{ type: string; count: number }>;
+  voice_messages: {
+    count: number;
+    total_duration_seconds: number;
+    total_bytes: number;
+  };
+  today_date: string;
+  today: {
+    active_senders: number;
+    recipient_pairs: number;
+    text_messages_sent: number;
+    media_messages_sent: number;
+  };
+  calls: {
+    total: number;
+    active: number;
+    flagged: number;
+  };
+}
+
+export interface MessagingDeliveryFailuresResponse {
+  deleted_messages: Array<{
+    id: string;
+    conversation_id: string;
+    sender_id: string;
+    recipient_id: string;
+    message_type: string;
+    status: string;
+    deleted_at: string | null;
+    created_at: string;
+  }>;
+  failed_or_missed_calls: Array<{
+    id: string;
+    caller_id: string;
+    callee_id: string;
+    call_type: string;
+    status: string;
+    end_reason?: string | null;
+    created_at: string;
+  }>;
+  note: string;
+}
+
+// 19. Notifications & Campaigns
+export interface AdminNotificationItem {
+  id: string;
+  user_id: string;
+  type: string;
+  title: string;
+  body: string;
+  deep_link?: string | null;
+  is_read: boolean;
+  read_at?: string | null;
+  push_status: string;
+  push_attempts: number;
+  push_error?: string | null;
+  created_at: string;
+  user?: UserSummaryLite | null;
+}
+
+export interface NotificationTemplateItem {
+  key: string;
+  type: string;
+  name: string;
+  default_title: string;
+  default_body: string;
+  deep_link?: string | null;
+}
+
+export interface NotificationDeliveryReportResponse {
+  total_notifications: number;
+  read_count: number;
+  read_rate_pct: number;
+  by_push_status: Array<{ status: string; count: number }>;
+  by_type: Array<{ type: string; count: number }>;
+  active_device_tokens: {
+    total: number;
+    android: number;
+    ios: number;
+    web: number;
+    other: number;
+  };
+  fcm_configured: boolean;
+}
+
+export interface SendNotificationRequest {
+  target: 'user' | 'broadcast_active' | 'broadcast_verified' | 'broadcast_men' | 'broadcast_women';
+  user_id?: string;
+  type: string;
+  title: string;
+  body: string;
+  deep_link?: string;
+}
+
+export interface SendNotificationResponse {
+  sent: boolean;
+  recipients_count: number;
+  push_status: string;
+  fcm_configured: boolean;
+  note: string;
+}
+
+// 20. System Health & Failed Webhooks
+export interface SystemHealthResponse {
+  status: 'healthy' | 'degraded';
+  checked_at: string;
+  database: {
+    reachable: boolean;
+    latency_ms: number;
+    users_count: number;
+    matches_count: number;
+    messages_count: number;
+  };
+  integrations: {
+    fcm_configured: boolean;
+    turn_configured: boolean;
+    razorpay_configured: boolean;
+    razorpay_webhook_configured: boolean;
+    apple_iap_configured: boolean;
+    google_play_configured: boolean;
+    temp_test_otp_enabled: boolean;
+  };
+  jobs: {
+    pending: number;
+    failed: number;
+    dead_letter: number;
+    completed: number;
+  };
+  webhooks: {
+    failed_count: number;
+  };
+  calls: {
+    stale_ringing_count: number;
+  };
+  storage: StorageOverviewResponse['overview'] | null;
+}
+
+export interface FailedWebhookItem {
+  id: string;
+  provider: string;
+  external_event_id: string;
+  event_type: string;
+  signature_verified: boolean;
+  processed: boolean;
+  processed_at?: string | null;
+  error_message?: string | null;
+  created_at: string;
+}
+
+// 21. Security Center Summary
+export interface SecuritySummaryResponse {
+  failed_auth_24h: number;
+  failed_auth_7d: number;
+  active_otp_rate_blocks: number;
+  banned_users: number;
+  suspended_users: number;
+  restricted_users: number;
+  active_admin_staff: number;
+  flagged_calls: number;
+  temp_test_otp_enabled: boolean;
+  recent_auth_failures: Array<{
+    id: string;
+    event_type: string;
+    failure_reason?: string | null;
+    user_id?: string | null;
+    created_at: string;
+  }>;
+  recent_admin_events: AuditLogItem[];
 }

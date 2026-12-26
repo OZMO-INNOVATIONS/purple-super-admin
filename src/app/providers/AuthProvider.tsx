@@ -1,5 +1,6 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { Session, User } from '@supabase/supabase-js';
+import { useQueryClient } from '@tanstack/react-query';
 import { env } from '@/constants/env';
 import { hasPermission, isSuperAdmin, type Permission } from '@/constants/permissions';
 import { adminApi } from '@/services/api/adminApi';
@@ -30,6 +31,8 @@ interface AuthContextValue {
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const queryClient = useQueryClient();
+  const activeUserIdRef = useRef<string | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [admin, setAdmin] = useState<AdminMeResponse | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -43,9 +46,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const clearState = useCallback(() => {
+    activeUserIdRef.current = null;
     setSession(null);
     setAdmin(null);
-  }, []);
+    void queryClient.cancelQueries();
+    queryClient.clear();
+  }, [queryClient]);
 
   useEffect(() => {
     setUnauthorizedHandler(() => {
@@ -94,19 +100,26 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     void bootstrap();
 
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+    const { data: listener } = supabase.auth.onAuthStateChange((event, nextSession) => {
       if (!active) return;
-      setSession(nextSession);
-      if (!nextSession) {
-        setAdmin(null);
+      const nextUserId = nextSession?.user?.id ?? null;
+      if (!nextSession || event === 'SIGNED_OUT') {
+        clearState();
+        return;
       }
+      if (activeUserIdRef.current && activeUserIdRef.current !== nextUserId) {
+        void queryClient.cancelQueries();
+        queryClient.clear();
+      }
+      activeUserIdRef.current = nextUserId;
+      setSession(nextSession);
     });
 
     return () => {
       active = false;
       listener.subscription.unsubscribe();
     };
-  }, [clearState, loadAdminMe]);
+  }, [clearState, loadAdminMe, queryClient]);
 
   const signIn = useCallback(
     async (email: string, password: string) => {
