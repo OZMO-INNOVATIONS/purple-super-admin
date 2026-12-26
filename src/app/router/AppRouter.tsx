@@ -16,6 +16,7 @@ import { RolesPage } from '@/features/permissions/RolesPage';
 import { SettingsPage } from '@/features/settings/SettingsPage';
 import { StorageMonitoringPage } from '@/features/storage/StorageMonitoringPage';
 import { AuditLogsPage } from '@/features/audit-logs/AuditLogsPage';
+import { StoragePage } from '@/features/storage/StoragePage';
 import { ProfilePage } from '@/features/profile/ProfilePage';
 import {
   AnalyticsPage,
@@ -201,6 +202,14 @@ export function AppRouter() {
             element={
               <ProtectedRoute permission="analytics:read">
                 <SystemHealthPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="storage"
+            element={
+              <ProtectedRoute permission={['analytics:read', 'verification:read', 'reports:read']}>
+                <StoragePage />
               </ProtectedRoute>
             }
           />
