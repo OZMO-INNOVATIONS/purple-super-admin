@@ -27,6 +27,8 @@ import type {
   ReportReviewRequest,
   ReportReviewResponse,
   ReportStatus,
+  StorageFileItem,
+  StorageOverviewResponse,
   SubscriptionOverrideRequest,
   SubscriptionPlanItem,
   UpdateFeatureFlagRequest,
@@ -357,4 +359,36 @@ export const adminApi = {
   // 13. Location System Health (aggregate stats only, ZERO coordinates)
   getLocationHealth: (signal?: AbortSignal): Promise<ApiResult<LocationHealthResponse>> =>
     apiRequest<LocationHealthResponse>('/location/health', { signal }),
+
+  // 14. Supabase Storage Monitoring (super_admin ONLY, metadata only)
+  getStorageOverview: (signal?: AbortSignal): Promise<ApiResult<StorageOverviewResponse>> =>
+    apiRequest<StorageOverviewResponse>('/storage/overview', { signal }),
+
+  recordStorageSnapshot: () =>
+    apiRequest<{ recorded: boolean }>('/storage/snapshot', { method: 'POST' }),
+
+  listStorageFiles: async (
+    params: {
+      bucket_id?: string;
+      search?: string;
+      mime_prefix?: string;
+      sort_by?: 'size_desc' | 'size_asc' | 'newest' | 'oldest';
+      limit?: number;
+      offset?: number;
+    },
+    signal?: AbortSignal,
+  ): Promise<ApiResult<StorageFileItem[]>> => {
+    const res = await apiRequest<unknown>('/storage/files', { query: params, signal });
+    return {
+      data: extractList<StorageFileItem>(res.data, 'files'),
+      meta: res.meta,
+      requestId: res.requestId,
+    };
+  },
+
+  deleteStorageFile: (body: { bucket_id: string; path: string; reason: string }) =>
+    apiRequest<{ deleted: boolean }>('/storage/files', {
+      method: 'DELETE',
+      body,
+    }),
 };

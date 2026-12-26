@@ -497,3 +497,95 @@ export interface LocationHealthResponse {
     location_min_accuracy_meters: number;
   };
 }
+
+// 14. Supabase Storage Monitoring (super_admin ONLY, metadata only — zero private URLs)
+export interface StorageBucketStat {
+  bucket_id: string;
+  public: boolean;
+  file_size_limit: number | null;
+  file_count: number;
+  total_bytes: number;
+  pct_of_total: number;
+}
+
+export interface StorageCategoryStat {
+  category: string;
+  file_count: number;
+  total_bytes: number;
+  pct_of_total: number;
+}
+
+export interface StorageFileTypeStat {
+  mimetype: string;
+  file_count: number;
+  total_bytes: number;
+  pct_of_total: number;
+}
+
+export interface StorageTimePoint {
+  date?: string;
+  month?: string;
+  label: string;
+  uploads: number;
+  bytes: number;
+}
+
+export interface StorageFileItem {
+  bucket_id: string;
+  name: string;
+  category: string;
+  mimetype: string;
+  size_bytes: number;
+  is_large: boolean;
+  created_at: string;
+  updated_at?: string;
+}
+
+export interface StorageSnapshotItem {
+  snapshot_date: string;
+  total_files: number;
+  total_bytes: number;
+  quota_bytes: number;
+  utilization_pct: number;
+  source: string;
+}
+
+export interface StorageAlertItem {
+  severity: 'warning' | 'high' | 'critical';
+  threshold_pct: number;
+  current_pct: number;
+  message: string;
+}
+
+export interface StorageOverviewResponse {
+  overview: {
+    total_bytes: number;
+    quota_bytes: number;
+    remaining_bytes: number;
+    utilization_pct: number;
+    total_files: number;
+    total_buckets: number;
+    monthly_uploads: number;
+    monthly_bytes: number;
+    previous_month_bytes: number;
+    monthly_growth_pct: number;
+    usage_source: string;
+    quota_source: string;
+  };
+  thresholds: {
+    warning_pct: number;
+    high_pct: number;
+    critical_pct: number;
+    large_file_threshold_bytes: number;
+  };
+  alerts: StorageAlertItem[];
+  buckets: StorageBucketStat[];
+  categories: StorageCategoryStat[];
+  file_types: StorageFileTypeStat[];
+  daily_uploads: StorageTimePoint[];
+  monthly_uploads: StorageTimePoint[];
+  largest_files: StorageFileItem[];
+  snapshots: StorageSnapshotItem[];
+  billing_note: string;
+  generated_at: string;
+}

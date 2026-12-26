@@ -7,6 +7,7 @@ import {
   CreditCard,
   FileSearch,
   Flag,
+  HardDrive,
   HeartHandshake,
   LayoutDashboard,
   MessageSquare,
@@ -216,6 +217,14 @@ export const SIDEBAR_NAV_GROUPS: NavGroup[] = [
         icon: Activity,
         permission: 'analytics:read',
         status: 'partial',
+      },
+      {
+        id: 'storage',
+        label: 'Storage Monitor',
+        path: '/super-admin/storage',
+        icon: HardDrive,
+        superAdminOnly: true,
+        status: 'live',
       },
       {
         id: 'security',

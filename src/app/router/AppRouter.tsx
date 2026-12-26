@@ -14,6 +14,7 @@ import { PlansPage } from '@/features/subscriptions/PlansPage';
 import { StaffPage } from '@/features/staff/StaffPage';
 import { RolesPage } from '@/features/permissions/RolesPage';
 import { SettingsPage } from '@/features/settings/SettingsPage';
+import { StorageMonitoringPage } from '@/features/storage/StorageMonitoringPage';
 import { AuditLogsPage } from '@/features/audit-logs/AuditLogsPage';
 import { ProfilePage } from '@/features/profile/ProfilePage';
 import {
@@ -200,6 +201,14 @@ export function AppRouter() {
             element={
               <ProtectedRoute permission="analytics:read">
                 <SystemHealthPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="storage"
+            element={
+              <ProtectedRoute superAdminOnly>
+                <StorageMonitoringPage />
               </ProtectedRoute>
             }
           />
