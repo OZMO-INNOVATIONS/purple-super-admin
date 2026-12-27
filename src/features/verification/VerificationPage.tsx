@@ -10,6 +10,7 @@ import { useToast } from '@/app/providers/ToastProvider';
 import { DataTable } from '@/components/tables/DataTable';
 import { StatusBadge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
+import { CopyIdButton } from '@/components/ui/CopyIdButton';
 import { Field, Select, Textarea } from '@/components/ui/Input';
 import { DetailDrawer } from '@/components/ui/Modal';
 import { ErrorState, PageHeader } from '@/components/ui/States';
@@ -74,7 +75,10 @@ export function VerificationPage() {
             <p className="font-mono text-xs font-medium text-[var(--text-primary)]">
               {truncateId(row.original.id, 10)}
             </p>
-            <p className="text-[11px] text-[var(--text-muted)]">User {truncateId(row.original.user_id, 10)}</p>
+            <div className="flex items-center gap-1 text-[11px] text-[var(--text-muted)]">
+              <span>User {truncateId(row.original.user_id, 10)}</span>
+              <CopyIdButton value={row.original.user_id} />
+            </div>
           </div>
         ),
       },
@@ -275,7 +279,10 @@ export function VerificationPage() {
               </div>
               <div className="text-right">
                 <p className="text-[var(--text-muted)]">User ID</p>
-                <p className="mt-1 font-mono text-[var(--text-primary)]">{truncateId(detail.user_id, 14)}</p>
+                <div className="mt-1 flex items-center justify-end gap-1 font-mono text-[var(--text-primary)]">
+                  <span>{truncateId(detail.user_id, 14)}</span>
+                  <CopyIdButton value={detail.user_id} />
+                </div>
               </div>
             </div>
 

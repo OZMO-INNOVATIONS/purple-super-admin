@@ -897,3 +897,177 @@ export interface SecuritySummaryResponse {
   }>;
   recent_admin_events: AuditLogItem[];
 }
+
+// 22. Map Management Module (strictly approximate coords, ZERO raw GPS)
+export interface AdminMapConfig {
+  map_feature_enabled: boolean;
+  map_max_radius_km: number;
+  map_default_radius_km: number;
+  map_default_visibility: boolean;
+  map_location_freshness_hours: number;
+  map_min_movement_meters: number;
+  map_update_min_interval_seconds: number;
+  map_obfuscation_meters: number;
+  map_tile_provider: string;
+  map_style_url: string;
+  map_allowed_styles: Array<{ id: string; label: string; url: string }>;
+  map_rate_limit_per_min: number;
+}
+
+export interface AdminMapOverviewStats {
+  total_registered_users: number;
+  users_with_location: number;
+  unavailable_location_users: number;
+  map_visibility_enabled: number;
+  map_visibility_disabled: number;
+  eligible_map_users: number;
+  stale_location_users: number;
+  suspended_or_banned_users: number;
+  reported_users?: number;
+  opt_in_pct: number;
+  freshness_hours: number;
+  dau_map_users: number;
+  wau_map_users: number;
+  mau_map_users: number;
+  daily_nearby_requests: number;
+  daily_location_updates: number;
+  failed_location_updates_24h?: number;
+  location_failure_rate_pct?: number;
+  regional_distribution: Array<{
+    city: string;
+    state: string;
+    user_count: number;
+    active_map_count: number;
+  }>;
+  daily_activity: Array<{
+    day: string;
+    discovery_requests: number;
+    location_updates: number;
+    active_map_users: number;
+  }>;
+}
+
+export interface AdminMapModerationItem {
+  user_id: string;
+  full_name: string;
+  account_status: AccountStatus;
+  city: string;
+  map_visibility: boolean;
+  location_available: boolean;
+  open_reports_count: number;
+  location_updated_at?: string | null;
+}
+
+export interface AdminMapDistributionCountry {
+  country_code: string;
+  user_count: number;
+  center_lat: number;
+  center_lon: number;
+}
+
+export interface AdminMapDistributionCity {
+  country_code: string;
+  state: string;
+  city: string;
+  user_count: number;
+  center_lat: number;
+  center_lon: number;
+}
+
+export interface AdminMapDistributionCell {
+  country_code: string;
+  state: string;
+  city: string;
+  cell_lat: number;
+  cell_lon: number;
+  user_count: number;
+}
+
+export interface AdminMapSearchUserSummary {
+  user_id: string;
+  full_name: string;
+  gender?: string | null;
+  account_status: AccountStatus;
+  is_verified: boolean;
+  avatar_url: string;
+  city?: string | null;
+  state?: string | null;
+  last_active_at?: string | null;
+}
+
+export interface AdminMapSearchResult {
+  found: boolean;
+  location_available: boolean;
+  opted_in: boolean;
+  reason?: string;
+  country_code?: string;
+  state?: string;
+  city?: string;
+  cell_lat?: number;
+  cell_lon?: number;
+  cell_size_km?: number;
+  cell_user_count?: number;
+  user?: AdminMapSearchUserSummary | null;
+}
+
+export interface AdminMapDistributionResponse {
+  summary: {
+    total_registered_users: number;
+    total_with_valid_location: number;
+    opted_out_users: number;
+    represented_users: number;
+    countries_count: number;
+    states_count: number;
+    cities_count: number;
+    cell_size_km: number;
+    top_region: { label: string; country_code: string; count: number } | null;
+  };
+  countries: AdminMapDistributionCountry[];
+  cities: AdminMapDistributionCity[];
+  cells: AdminMapDistributionCell[];
+  filter_options: {
+    countries: string[];
+    states: string[];
+    cities: string[];
+  };
+}
+
+export interface AdminMapOverviewResponse {
+  overview: AdminMapOverviewStats;
+  config: Partial<AdminMapConfig>;
+  settings: PlatformSettingItem[];
+}
+
+export interface AdminMapMarkerItem {
+  user_id: string;
+  full_name: string;
+  gender?: string | null;
+  account_status: AccountStatus;
+  city: string;
+  state: string;
+  approx_lat: number;
+  approx_lon: number;
+  map_visibility: boolean;
+  location_visibility: boolean;
+  is_stale: boolean;
+  is_discovery_eligible: boolean;
+  location_updated_at: string;
+}
+
+export interface AdminMapUserItem {
+  user_id: string;
+  full_name: string;
+  gender?: string | null;
+  account_status: AccountStatus;
+  avatar_url: string;
+  city?: string | null;
+  state?: string | null;
+  has_location: boolean;
+  is_stale: boolean;
+  map_visibility: boolean;
+  location_visibility: boolean;
+  location_permission_status: string;
+  location_updated_at?: string | null;
+  last_map_active_at?: string | null;
+  is_discovery_eligible: boolean;
+}

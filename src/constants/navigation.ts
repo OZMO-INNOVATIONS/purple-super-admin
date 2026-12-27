@@ -10,6 +10,7 @@ import {
   HardDrive,
   HeartHandshake,
   LayoutDashboard,
+  MapPin,
   MessageSquare,
   Scale,
   ScrollText,
@@ -132,6 +133,14 @@ export const SIDEBAR_NAV_GROUPS: NavGroup[] = [
         path: '/super-admin/discovery',
         icon: Compass,
         permission: 'settings:write',
+        status: 'live',
+      },
+      {
+        id: 'map-management',
+        label: 'Map Management',
+        path: '/super-admin/map',
+        icon: MapPin,
+        permission: ['analytics:read', 'users:read'],
         status: 'live',
       },
       {

@@ -1,6 +1,5 @@
 import React, { createContext, useCallback, useContext, useState } from 'react';
 import { AlertCircle, CheckCircle2, Info, X } from 'lucide-react';
-import { cn } from '@/utils/cn';
 
 export type ToastVariant = 'success' | 'error' | 'warning' | 'info';
 
@@ -30,8 +29,8 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   const toast = useCallback(
     (options: Omit<ToastItem, 'id'>) => {
       const id = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-      setToasts((prev) => [...prev.slice(-4), { ...options, id }]);
-      setTimeout(() => dismiss(id), 4500);
+      setToasts((prev) => [...prev.slice(-3), { ...options, id }]);
+      window.setTimeout(() => dismiss(id), 4500);
     },
     [dismiss],
   );
@@ -53,49 +52,68 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     <ToastContext.Provider value={{ toast, success, error, info }}>
       {children}
       <div
-        className="pointer-events-none fixed bottom-4 right-4 z-[100] flex w-full max-w-sm flex-col gap-2.5 px-4 sm:px-0"
+        className="pointer-events-none fixed bottom-5 left-1/2 z-[120] flex w-full max-w-md -translate-x-1/2 flex-col gap-2.5 px-4 sm:left-auto sm:right-5 sm:translate-x-0 sm:px-0"
         aria-live="polite"
       >
-        {toasts.map((item) => (
-          <div
-            key={item.id}
-            role="status"
-            className={cn(
-              'pointer-events-auto flex items-start gap-3 rounded-xl border bg-[var(--bg-surface)] p-3.5 shadow-[var(--shadow-md)] transition-all',
-              item.variant === 'success' && 'border-[#BBE7D7] dark:border-[#1D4A3B]',
-              item.variant === 'error' && 'border-[#F3C2C7] dark:border-[#55232A]',
-              item.variant === 'warning' && 'border-[#F5DFB0] dark:border-[#4A381B]',
-              item.variant === 'info' && 'border-[var(--border-strong)]',
-            )}
-          >
-            {item.variant === 'success' && (
-              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[var(--status-success)]" />
-            )}
-            {item.variant === 'error' && (
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[var(--status-danger)]" />
-            )}
-            {item.variant === 'warning' && (
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[var(--status-warning)]" />
-            )}
-            {item.variant === 'info' && (
-              <Info className="mt-0.5 h-4 w-4 shrink-0 text-[var(--purple-primary)]" />
-            )}
-            <div className="min-w-0 flex-1">
-              <p className="text-sm font-medium text-[var(--text-primary)]">{item.title}</p>
-              {item.description && (
-                <p className="mt-0.5 text-xs text-[var(--text-secondary)]">{item.description}</p>
-              )}
-            </div>
-            <button
-              type="button"
-              onClick={() => dismiss(item.id)}
-              className="rounded-md p-0.5 text-[var(--text-muted)] transition hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
-              aria-label="Dismiss notification"
+        {toasts.map((item) => {
+          const accent =
+            item.variant === 'success'
+              ? 'var(--status-success)'
+              : item.variant === 'error'
+                ? 'var(--status-danger)'
+                : item.variant === 'warning'
+                  ? 'var(--status-warning)'
+                  : 'var(--purple-primary)';
+
+          const iconBg =
+            item.variant === 'success'
+              ? 'var(--status-success-bg)'
+              : item.variant === 'error'
+                ? 'var(--status-danger-bg)'
+                : item.variant === 'warning'
+                  ? 'var(--status-warning-bg)'
+                  : 'var(--purple-light)';
+
+          return (
+            <div
+              key={item.id}
+              role="status"
+              style={{
+                backgroundColor: 'var(--bg-surface)',
+                borderColor: 'var(--border-strong)',
+                boxShadow: 'var(--shadow-md)',
+              }}
+              className="pointer-events-auto flex items-start gap-3 rounded-2xl border p-3.5 transition-all"
             >
-              <X className="h-3.5 w-3.5" />
-            </button>
-          </div>
-        ))}
+              <span
+                style={{ backgroundColor: iconBg, color: accent }}
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl"
+              >
+                {item.variant === 'success' && <CheckCircle2 className="h-4 w-4" />}
+                {(item.variant === 'error' || item.variant === 'warning') && (
+                  <AlertCircle className="h-4 w-4" />
+                )}
+                {item.variant === 'info' && <Info className="h-4 w-4" />}
+              </span>
+              <div className="min-w-0 flex-1 pt-0.5">
+                <p className="text-sm font-semibold text-[var(--text-primary)]">{item.title}</p>
+                {item.description && (
+                  <p className="mt-0.5 text-xs leading-relaxed text-[var(--text-secondary)]">
+                    {item.description}
+                  </p>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => dismiss(item.id)}
+                className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-lg text-[var(--text-muted)] transition hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
+                aria-label="Dismiss notification"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          );
+        })}
       </div>
     </ToastContext.Provider>
   );

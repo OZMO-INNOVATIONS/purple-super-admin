@@ -2,6 +2,14 @@ import type {
   AccountStatus,
   AdminAppealItem,
   AdminCallItem,
+  AdminMapConfig,
+  AdminMapDistributionResponse,
+  AdminMapMarkerItem,
+  AdminMapModerationItem,
+  AdminMapOverviewResponse,
+  AdminMapOverviewStats,
+  AdminMapSearchResult,
+  AdminMapUserItem,
   AdminMeResponse,
   AdminNotificationItem,
   AdminPaymentItem,
@@ -499,4 +507,87 @@ export const adminApi = {
   // 21. Security Center
   getSecuritySummary: (signal?: AbortSignal): Promise<ApiResult<SecuritySummaryResponse>> =>
     apiRequest<SecuritySummaryResponse>('/security/summary', { signal }),
+
+  // 22. Map Management (approximate obfuscated coordinates only, zero raw GPS)
+  searchMapCustomer: (
+    customerId: string,
+    signal?: AbortSignal,
+  ): Promise<ApiResult<AdminMapSearchResult>> =>
+    apiRequest<AdminMapSearchResult>('/map/search', {
+      query: { customer_id: customerId.trim() },
+      signal,
+    }),
+
+  getMapDistribution: (
+    params: {
+      segment?: 'all' | 'active' | 'recent' | 'new';
+      days?: number;
+      country?: string;
+      state?: string;
+      city?: string;
+    } = {},
+    signal?: AbortSignal,
+  ): Promise<ApiResult<AdminMapDistributionResponse>> =>
+    apiRequest<AdminMapDistributionResponse>('/map/distribution', { query: params, signal }),
+
+  getMapOverview: (signal?: AbortSignal): Promise<ApiResult<AdminMapOverviewResponse>> =>
+    apiRequest<AdminMapOverviewResponse>('/map/overview', { signal }),
+
+  getMapMarkers: async (
+    params: { search?: string; visibility?: string; status?: string; limit?: number } = {},
+    signal?: AbortSignal,
+  ): Promise<ApiResult<AdminMapMarkerItem[]>> => {
+    const res = await apiRequest<unknown>('/map/markers', { query: params, signal });
+    return {
+      data: extractList<AdminMapMarkerItem>(res.data, 'markers'),
+      meta: res.meta,
+      requestId: res.requestId,
+    };
+  },
+
+  listMapUsers: async (
+    params: {
+      search?: string;
+      visibility?: string;
+      status?: string;
+      availability?: string;
+      limit?: number;
+      offset?: number;
+    } = {},
+    signal?: AbortSignal,
+  ): Promise<ApiResult<AdminMapUserItem[]>> => {
+    const res = await apiRequest<unknown>('/map/users', { query: params, signal });
+    return {
+      data: extractList<AdminMapUserItem>(res.data, 'users'),
+      meta: res.meta,
+      requestId: res.requestId,
+    };
+  },
+
+  updateMapConfig: (body: Partial<AdminMapConfig>) =>
+    apiRequest<{ updated: boolean; config: AdminMapConfig }>('/map/config', {
+      method: 'PUT',
+      body,
+    }),
+
+  getMapAnalytics: (signal?: AbortSignal): Promise<ApiResult<AdminMapOverviewStats>> =>
+    apiRequest<AdminMapOverviewStats>('/map/analytics', { signal }),
+
+  listMapModeration: async (signal?: AbortSignal): Promise<ApiResult<AdminMapModerationItem[]>> => {
+    const res = await apiRequest<unknown>('/map/moderation', { signal });
+    return {
+      data: extractList<AdminMapModerationItem>(res.data, 'users'),
+      meta: res.meta,
+      requestId: res.requestId,
+    };
+  },
+
+  listMapAuditLogs: async (signal?: AbortSignal): Promise<ApiResult<AuditLogItem[]>> => {
+    const res = await apiRequest<unknown>('/map/audit-logs', { signal });
+    return {
+      data: extractList<AuditLogItem>(res.data, 'audit_logs'),
+      meta: res.meta,
+      requestId: res.requestId,
+    };
+  },
 };

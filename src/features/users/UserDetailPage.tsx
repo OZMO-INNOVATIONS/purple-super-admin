@@ -17,6 +17,7 @@ import { useAuth } from '@/app/providers/AuthProvider';
 import { useToast } from '@/app/providers/ToastProvider';
 import { Badge, StatusBadge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
+import { CopyIdButton } from '@/components/ui/CopyIdButton';
 import { Field, Input, Select, Textarea } from '@/components/ui/Input';
 import { Modal } from '@/components/ui/Modal';
 import { ErrorState, PageHeader } from '@/components/ui/States';
@@ -213,7 +214,12 @@ export function UserDetailPage() {
         <PageHeader
           title={displayName}
           description={`User ID: ${id}`}
-          badge={<StatusBadge status={accountStatus} />}
+          badge={
+            <div className="flex items-center gap-1.5">
+              <StatusBadge status={accountStatus} />
+              <CopyIdButton value={id} />
+            </div>
+          }
           actions={
             <div className="flex flex-wrap items-center gap-2">
               {can('users:ban') && (

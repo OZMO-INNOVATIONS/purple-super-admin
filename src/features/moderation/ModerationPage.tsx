@@ -6,6 +6,7 @@ import { RefreshCw, Search } from 'lucide-react';
 import { DataTable } from '@/components/tables/DataTable';
 import { StatusBadge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
+import { CopyIdButton } from '@/components/ui/CopyIdButton';
 import { Input } from '@/components/ui/Input';
 import { ErrorState, PageHeader } from '@/components/ui/States';
 import { adminApi } from '@/services/api/adminApi';
@@ -44,12 +45,15 @@ export function ModerationPage() {
         accessorKey: 'target_user_id',
         header: 'Target User',
         cell: ({ row }) => (
-          <Link
-            to={`/super-admin/users/${row.original.target_user_id}`}
-            className="font-mono text-xs text-[var(--purple-primary)] hover:underline"
-          >
-            {truncateId(row.original.target_user_id, 12)}
-          </Link>
+          <div className="flex items-center gap-1">
+            <Link
+              to={`/super-admin/users/${row.original.target_user_id}`}
+              className="font-mono text-xs text-[var(--purple-primary)] hover:underline"
+            >
+              {truncateId(row.original.target_user_id, 12)}
+            </Link>
+            <CopyIdButton value={row.original.target_user_id} />
+          </div>
         ),
       },
       {

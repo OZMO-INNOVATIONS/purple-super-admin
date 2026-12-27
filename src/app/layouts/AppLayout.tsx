@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -11,6 +11,7 @@ import {
   Info,
   LayoutGrid,
   LogOut,
+  MapPin,
   Menu,
   Moon,
   Scale,
@@ -35,8 +36,8 @@ import { cn } from '@/utils/cn';
 
 const TOP_TABS = [
   { label: 'Overview', path: '/super-admin/dashboard', match: ['/super-admin/dashboard', '/super-admin/analytics'] },
-  { label: 'Activity', path: '/super-admin/audit-logs', match: ['/super-admin/audit-logs', '/super-admin/moderation'] },
-  { label: 'Manage', path: '/super-admin/users', match: ['/super-admin/users', '/super-admin/verification', '/super-admin/staff', '/super-admin/roles'] },
+  { label: 'Activity', path: '/super-admin/audit-logs', match: ['/super-admin/audit-logs', '/super-admin/moderation', '/super-admin/storage'] },
+  { label: 'Manage', path: '/super-admin/users', match: ['/super-admin/users', '/super-admin/map', '/super-admin/verification', '/super-admin/staff', '/super-admin/roles'] },
   { label: 'Program', path: '/super-admin/plans', match: ['/super-admin/plans', '/super-admin/subscriptions', '/super-admin/payments'] },
   { label: 'Account', path: '/super-admin/profile', match: ['/super-admin/profile', '/super-admin/security-settings', '/super-admin/settings'] },
   { label: 'Reports', path: '/super-admin/reports', match: ['/super-admin/reports', '/super-admin/appeals'] },
@@ -54,6 +55,23 @@ export function AppLayout() {
   const [searchQuery, setSearchQuery] = useState('');
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
+
+  // Sliding pill refs for smooth animated top tabs
+  const topTabContainerRef = useRef<HTMLDivElement>(null);
+  const topTabRefs = useRef<Array<HTMLAnchorElement | null>>([]);
+  const [topPill, setTopPill] = useState<{ left: number; width: number; visible: boolean }>({
+    left: 0,
+    width: 0,
+    visible: false,
+  });
+
+  // Sliding circle ref for smooth animated left vertical rail
+  const railNavRef = useRef<HTMLDivElement>(null);
+  const railItemRefs = useRef<Array<HTMLAnchorElement | null>>([]);
+  const [railIndicator, setRailIndicator] = useState<{ top: number; visible: boolean }>({
+    top: 0,
+    visible: false,
+  });
 
   const canReadAnalytics = can('analytics:read');
   const summaryQuery = useQuery({
@@ -87,6 +105,7 @@ export function AppLayout() {
       [
         { label: 'Overview', path: '/super-admin/dashboard', icon: LayoutGrid, show: can('analytics:read') },
         { label: 'Users', path: '/super-admin/users', icon: Users, show: can('users:read') },
+        { label: 'Map', path: '/super-admin/map', icon: MapPin, show: can('users:read') },
         { label: 'Verification', path: '/super-admin/verification', icon: UserCheck, show: can('verification:read') },
         { label: 'Reports', path: '/super-admin/reports', icon: Flag, show: can('reports:read') },
         { label: 'Appeals', path: '/super-admin/appeals', icon: Scale, show: can('reports:read') },
@@ -99,6 +118,45 @@ export function AppLayout() {
       ].filter((i) => i.show),
     [can, isSuperAdmin],
   );
+
+  const activeTopIndex = useMemo(
+    () => TOP_TABS.findIndex((tab) => tab.match.some((m) => location.pathname.startsWith(m))),
+    [location.pathname],
+  );
+
+  const activeRailIndex = useMemo(
+    () => railItems.findIndex((item) => location.pathname.startsWith(item.path)),
+    [railItems, location.pathname],
+  );
+
+  useLayoutEffect(() => {
+    const updateIndicators = () => {
+      const topEl = activeTopIndex >= 0 ? topTabRefs.current[activeTopIndex] : null;
+      if (topEl && topTabContainerRef.current) {
+        setTopPill({
+          left: topEl.offsetLeft,
+          width: topEl.offsetWidth,
+          visible: true,
+        });
+      } else {
+        setTopPill((p) => ({ ...p, visible: false }));
+      }
+
+      const railEl = activeRailIndex >= 0 ? railItemRefs.current[activeRailIndex] : null;
+      if (railEl && railNavRef.current) {
+        setRailIndicator({
+          top: railEl.offsetTop,
+          visible: true,
+        });
+      } else {
+        setRailIndicator((p) => ({ ...p, visible: false }));
+      }
+    };
+
+    updateIndicators();
+    window.addEventListener('resize', updateIndicators);
+    return () => window.removeEventListener('resize', updateIndicators);
+  }, [activeTopIndex, activeRailIndex, railItems.length]);
 
   const handleGlobalSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -148,45 +206,60 @@ export function AppLayout() {
             </Link>
           </div>
 
-          {/* Center Floating Pill Navigation Tabs */}
+          {/* Center Floating Pill Navigation Tabs with Animated Sliding Active Pill */}
           <nav
             aria-label="Primary sections"
-            className="hidden items-center gap-1 rounded-full border border-[var(--border-default)] bg-[var(--bg-surface)] p-1.5 shadow-[var(--shadow-xs)] xl:flex"
+            className="hidden rounded-full border border-[var(--border-default)] bg-[var(--bg-surface)] p-1.5 shadow-[var(--shadow-xs)] xl:block"
           >
-            {TOP_TABS.map((tab) => {
-              const isActive = tab.match.some((m) => location.pathname.startsWith(m));
-              return (
-                <Link
-                  key={tab.label}
-                  to={tab.path}
-                  className={cn(
-                    'rounded-full px-5 py-2 text-[13px] font-medium transition-all',
-                    isActive
-                      ? 'bg-[#0D0D10] text-white shadow-[0_2px_8px_rgba(13,13,16,0.18)] dark:bg-white dark:text-[#0D0D10]'
-                      : 'text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]',
-                  )}
-                >
-                  {tab.label}
-                </Link>
-              );
-            })}
+            <div ref={topTabContainerRef} className="relative flex items-center gap-1">
+              {/* Sliding active pill */}
+              <span
+                aria-hidden="true"
+                style={{
+                  transform: `translateX(${topPill.left}px)`,
+                  width: `${topPill.width}px`,
+                }}
+                className={cn(
+                  'pointer-events-none absolute bottom-0 left-0 top-0 rounded-full bg-[#0D0D10] shadow-[0_4px_14px_rgba(13,13,16,0.22)] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] dark:bg-white dark:shadow-[0_4px_14px_rgba(255,255,255,0.16)]',
+                  topPill.visible ? 'opacity-100' : 'opacity-0',
+                )}
+              />
+              {TOP_TABS.map((tab, idx) => {
+                const isActive = idx === activeTopIndex;
+                return (
+                  <Link
+                    key={tab.label}
+                    ref={(el) => {
+                      topTabRefs.current[idx] = el;
+                    }}
+                    to={tab.path}
+                    className={cn(
+                      'relative z-10 rounded-full px-5 py-2 text-[13px] font-medium transition-colors duration-200 active:scale-[0.97]',
+                      isActive
+                        ? 'text-white dark:text-[#0D0D10]'
+                        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]',
+                    )}
+                  >
+                    {tab.label}
+                  </Link>
+                );
+              })}
+            </div>
           </nav>
 
           {/* Top Right Utilities */}
           <div className="flex items-center gap-2.5">
-            {/* Search button */}
             {can('users:read') && (
               <button
                 type="button"
                 onClick={() => setSearchOpen((v) => !v)}
-                className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-[var(--shadow-xs)] transition hover:border-[var(--border-strong)]"
+                className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-[var(--shadow-xs)] transition hover:border-[var(--border-strong)] active:scale-95"
                 aria-label="Search users"
               >
                 <Search className="h-4 w-4" />
               </button>
             )}
 
-            {/* Notification Bell with glowing purple dot */}
             <div className="relative">
               <button
                 type="button"
@@ -194,7 +267,7 @@ export function AppLayout() {
                   setNotifOpen((o) => !o);
                   setProfileMenuOpen(false);
                 }}
-                className="relative flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-[var(--shadow-xs)] transition hover:border-[var(--border-strong)]"
+                className="relative flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-[var(--shadow-xs)] transition hover:border-[var(--border-strong)] active:scale-95"
                 aria-label="Open pending queues"
               >
                 <Bell className="h-4 w-4" />
@@ -204,7 +277,7 @@ export function AppLayout() {
               </button>
 
               {notifOpen && (
-                <div className="absolute right-0 top-12 z-40 w-72 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-surface)] p-3.5 shadow-[var(--shadow-md)]">
+                <div className="page-enter absolute right-0 top-12 z-40 w-72 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-surface)] p-3.5 shadow-[var(--shadow-md)]">
                   <div className="mb-2.5 flex items-center justify-between">
                     <span className="text-xs font-semibold text-[var(--text-primary)]">
                       Pending Queues
@@ -216,7 +289,7 @@ export function AppLayout() {
                   <div className="space-y-1">
                     <Link
                       to="/super-admin/reports"
-                      className="flex items-center justify-between rounded-xl px-3 py-2 text-xs hover:bg-[var(--bg-subtle)]"
+                      className="flex items-center justify-between rounded-xl px-3 py-2 text-xs transition hover:bg-[var(--bg-subtle)]"
                     >
                       <span className="text-[var(--text-secondary)]">Open Reports</span>
                       <span className="tabular-nums font-semibold text-[var(--text-primary)]">
@@ -225,7 +298,7 @@ export function AppLayout() {
                     </Link>
                     <Link
                       to="/super-admin/verification"
-                      className="flex items-center justify-between rounded-xl px-3 py-2 text-xs hover:bg-[var(--bg-subtle)]"
+                      className="flex items-center justify-between rounded-xl px-3 py-2 text-xs transition hover:bg-[var(--bg-subtle)]"
                     >
                       <span className="text-[var(--text-secondary)]">Pending Verifications</span>
                       <span className="tabular-nums font-semibold text-[var(--text-primary)]">
@@ -234,7 +307,7 @@ export function AppLayout() {
                     </Link>
                     <Link
                       to="/super-admin/appeals"
-                      className="flex items-center justify-between rounded-xl px-3 py-2 text-xs hover:bg-[var(--bg-subtle)]"
+                      className="flex items-center justify-between rounded-xl px-3 py-2 text-xs transition hover:bg-[var(--bg-subtle)]"
                     >
                       <span className="text-[var(--text-secondary)]">Pending Appeals</span>
                       <span className="tabular-nums font-semibold text-[var(--text-primary)]">
@@ -246,16 +319,14 @@ export function AppLayout() {
               )}
             </div>
 
-            {/* Info/Help button */}
             <Link
               to="/super-admin/system-health"
-              className="hidden h-10 w-10 items-center justify-center rounded-full border border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-[var(--shadow-xs)] transition hover:border-[var(--border-strong)] sm:flex"
+              className="hidden h-10 w-10 items-center justify-center rounded-full border border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-[var(--shadow-xs)] transition hover:border-[var(--border-strong)] active:scale-95 sm:flex"
               aria-label="System health and info"
             >
               <Info className="h-4 w-4" />
             </Link>
 
-            {/* User Profile Pill Dropdown */}
             <div className="relative">
               <button
                 type="button"
@@ -263,7 +334,7 @@ export function AppLayout() {
                   setProfileMenuOpen((o) => !o);
                   setNotifOpen(false);
                 }}
-                className="flex h-11 cursor-pointer items-center gap-2.5 rounded-full border border-[var(--border-default)] bg-[var(--bg-surface)] pl-1.5 pr-3.5 shadow-[var(--shadow-xs)] transition hover:border-[var(--border-strong)]"
+                className="flex h-11 cursor-pointer items-center gap-2.5 rounded-full border border-[var(--border-default)] bg-[var(--bg-surface)] pl-1.5 pr-3.5 shadow-[var(--shadow-xs)] transition hover:border-[var(--border-strong)] active:scale-[0.98]"
               >
                 <span className="bento-purple-gradient flex h-8 w-8 items-center justify-center rounded-full text-[11px] font-bold text-white">
                   {adminInitials}
@@ -276,11 +347,16 @@ export function AppLayout() {
                     {user?.email ?? 'Administrator'}
                   </p>
                 </div>
-                <ChevronDown className="hidden h-3.5 w-3.5 text-[var(--text-muted)] md:block" />
+                <ChevronDown
+                  className={cn(
+                    'hidden h-3.5 w-3.5 text-[var(--text-muted)] transition-transform duration-200 md:block',
+                    profileMenuOpen && 'rotate-180',
+                  )}
+                />
               </button>
 
               {profileMenuOpen && (
-                <div className="absolute right-0 top-13 z-40 w-60 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-surface)] p-2 shadow-[var(--shadow-md)]">
+                <div className="page-enter absolute right-0 top-13 z-40 w-60 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-surface)] p-2 shadow-[var(--shadow-md)]">
                   <div className="border-b border-[var(--border-default)] px-3 py-2.5">
                     <p className="truncate text-xs font-semibold text-[var(--text-primary)]">
                       {user?.email ?? 'Administrator'}
@@ -294,14 +370,14 @@ export function AppLayout() {
                   <div className="py-1">
                     <Link
                       to="/super-admin/profile"
-                      className="flex items-center gap-2 rounded-xl px-3 py-2 text-xs text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
+                      className="flex items-center gap-2 rounded-xl px-3 py-2 text-xs text-[var(--text-secondary)] transition hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
                     >
                       <User className="h-3.5 w-3.5" />
                       Admin Profile
                     </Link>
                     <Link
                       to="/super-admin/security"
-                      className="flex items-center gap-2 rounded-xl px-3 py-2 text-xs text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
+                      className="flex items-center gap-2 rounded-xl px-3 py-2 text-xs text-[var(--text-secondary)] transition hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
                     >
                       <Shield className="h-3.5 w-3.5" />
                       Security Center
@@ -311,7 +387,7 @@ export function AppLayout() {
                     <button
                       type="button"
                       onClick={() => void handleSignOut()}
-                      className="flex w-full cursor-pointer items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium text-[var(--status-danger)] hover:bg-[var(--status-danger-bg)]"
+                      className="flex w-full cursor-pointer items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium text-[var(--status-danger)] transition hover:bg-[var(--status-danger-bg)]"
                     >
                       <LogOut className="h-3.5 w-3.5" />
                       Sign out
@@ -323,9 +399,8 @@ export function AppLayout() {
           </div>
         </div>
 
-        {/* Optional expandable global search bar */}
         {searchOpen && (
-          <div className="mx-auto mt-2 max-w-[520px]">
+          <div className="page-enter mx-auto mt-2 max-w-[520px]">
             <form
               onSubmit={handleGlobalSearch}
               className="flex items-center gap-2 rounded-full border border-[var(--border-default)] bg-[var(--bg-surface)] px-4 py-2 shadow-[var(--shadow-md)]"
@@ -353,63 +428,98 @@ export function AppLayout() {
 
       {/* Main Content Row with Floating Slim Vertical Sidebar */}
       <div className="mx-auto flex w-full max-w-[1520px] flex-1 gap-5 px-4 pb-8 pt-5 lg:px-7">
-        {/* Slim Floating Left Vertical Pill Sidebar */}
-        <aside className="sticky top-24 hidden h-[calc(100vh-7.5rem)] shrink-0 flex-col items-center justify-between lg:flex">
-          {/* Theme Toggle Pill */}
-          <div className="flex flex-col items-center gap-1 rounded-full border border-[var(--border-default)] bg-[var(--bg-surface)] p-1.5 shadow-[var(--shadow-xs)]">
+        {/* Slim Floating Left Vertical Pill Sidebar — z-40 keeps hover tooltips above main content cards */}
+        <aside className="sticky top-24 z-40 hidden h-[calc(100vh-7.5rem)] shrink-0 flex-col items-center justify-between lg:flex">
+          {/* Animated Theme Toggle Pill */}
+          <div
+            className="relative flex flex-col items-center gap-1 rounded-full border border-[var(--border-default)] p-1.5"
+            style={{ backgroundColor: 'var(--bg-surface)', boxShadow: 'var(--shadow-xs)' }}
+          >
+            <span
+              aria-hidden="true"
+              style={{
+                backgroundColor: theme === 'dark' ? '#FFFFFF' : '#0D0D10',
+                transform: theme === 'dark' ? 'translateY(36px)' : 'translateY(0px)',
+              }}
+              className="pointer-events-none absolute left-1.5 top-1.5 h-8 w-8 rounded-full shadow-sm transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+            />
             <button
               type="button"
               onClick={() => setTheme('light')}
-              className={cn(
-                'flex h-8 w-8 cursor-pointer items-center justify-center rounded-full transition',
-                theme === 'light'
-                  ? 'bg-[#0D0D10] text-white'
-                  : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]',
-              )}
+              style={{
+                color: theme === 'light' ? '#FFFFFF' : 'var(--text-secondary)',
+              }}
+              className="relative z-10 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full transition-colors duration-200 hover:opacity-90"
               aria-label="Light theme"
+              title="Light theme"
             >
               <Sun className="h-3.5 w-3.5" />
             </button>
             <button
               type="button"
               onClick={() => setTheme('dark')}
-              className={cn(
-                'flex h-8 w-8 cursor-pointer items-center justify-center rounded-full transition',
-                theme === 'dark'
-                  ? 'bg-white text-[#0D0D10]'
-                  : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]',
-              )}
+              style={{
+                color: theme === 'dark' ? '#0D0D10' : 'var(--text-secondary)',
+              }}
+              className="relative z-10 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full transition-colors duration-200 hover:opacity-90"
               aria-label="Dark theme"
+              title="Dark theme"
             >
               <Moon className="h-3.5 w-3.5" />
             </button>
           </div>
 
-          {/* Middle Navigation Icons Pill */}
+          {/* Middle Navigation Icons Pill with Sliding Active Circle */}
           <nav
             aria-label="Sidebar navigation"
-            className="flex flex-col items-center gap-1.5 rounded-full border border-[var(--border-default)] bg-[var(--bg-surface)] p-2 shadow-[var(--shadow-sm)]"
+            className="rounded-full border border-[var(--border-default)] bg-[var(--bg-surface)] p-2 shadow-[var(--shadow-sm)]"
           >
-            {railItems.map((item) => {
-              const Icon = item.icon;
-              return (
-                <NavLink
-                  key={item.path}
-                  to={item.path}
-                  title={item.label}
-                  className={({ isActive }) =>
-                    cn(
-                      'flex h-10 w-10 items-center justify-center rounded-full transition-all',
+            <div ref={railNavRef} className="relative flex flex-col items-center gap-1.5">
+              {/* Sliding Matte Black circle indicator */}
+              <span
+                aria-hidden="true"
+                style={{
+                  transform: `translateY(${railIndicator.top}px)`,
+                }}
+                className={cn(
+                  'pointer-events-none absolute left-0 top-0 h-10 w-10 rounded-full bg-[#0D0D10] shadow-[0_4px_14px_rgba(13,13,16,0.24)] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] dark:bg-white dark:shadow-[0_4px_14px_rgba(255,255,255,0.18)]',
+                  railIndicator.visible ? 'opacity-100 scale-100' : 'opacity-0 scale-90',
+                )}
+              />
+              {railItems.map((item, idx) => {
+                const Icon = item.icon;
+                const isActive = idx === activeRailIndex;
+                return (
+                  <NavLink
+                    key={item.path}
+                    ref={(el) => {
+                      railItemRefs.current[idx] = el;
+                    }}
+                    to={item.path}
+                    aria-label={item.label}
+                    className={cn(
+                      'group relative z-10 flex h-10 w-10 items-center justify-center rounded-full transition-all duration-200 active:scale-95',
                       isActive
-                        ? 'bg-[#0D0D10] text-white shadow-[0_4px_12px_rgba(13,13,16,0.22)] dark:bg-white dark:text-[#0D0D10]'
-                        : 'text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]',
-                    )
-                  }
-                >
-                  <Icon className="h-[18px] w-[18px]" />
-                </NavLink>
-              );
-            })}
+                        ? 'text-white dark:text-[#0D0D10]'
+                        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]',
+                    )}
+                  >
+                    <Icon className="h-[18px] w-[18px] transition-transform duration-200 group-hover:scale-110" />
+                    {/* High-contrast floating hover tooltip rendered cleanly above all cards */}
+                    <span
+                      style={{
+                        backgroundColor: theme === 'dark' ? '#FAFAFC' : '#0D0D10',
+                        color: theme === 'dark' ? '#0D0D10' : '#FFFFFF',
+                        boxShadow: 'var(--shadow-md)',
+                      }}
+                      className="pointer-events-none absolute left-14 z-[100] -translate-x-1 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[11px] font-semibold opacity-0 transition-all duration-150 group-hover:translate-x-0 group-hover:opacity-100"
+                    >
+                      {item.label}
+                    </span>
+                  </NavLink>
+                );
+              })}
+            </div>
           </nav>
 
           {/* Bottom Help & Logout Pill */}
@@ -417,7 +527,7 @@ export function AppLayout() {
             <Link
               to="/super-admin/system-health"
               title="System Health & API Status"
-              className="flex h-9 w-9 items-center justify-center rounded-full text-[var(--text-secondary)] transition hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
+              className="flex h-9 w-9 items-center justify-center rounded-full text-[var(--text-secondary)] transition hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] active:scale-95"
             >
               <HelpCircle className="h-4 w-4" />
             </Link>
@@ -425,7 +535,7 @@ export function AppLayout() {
               type="button"
               onClick={() => void handleSignOut()}
               title="Sign out"
-              className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-[var(--text-secondary)] transition hover:bg-[var(--status-danger-bg)] hover:text-[var(--status-danger)]"
+              className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-[var(--text-secondary)] transition hover:bg-[var(--status-danger-bg)] hover:text-[var(--status-danger)] active:scale-95"
             >
               <LogOut className="h-4 w-4" />
             </button>
@@ -436,7 +546,7 @@ export function AppLayout() {
         {mobileOpen && (
           <div className="fixed inset-0 z-50 flex lg:hidden">
             <div className="fixed inset-0 bg-black/45 backdrop-blur-[1px]" onClick={() => setMobileOpen(false)} />
-            <aside className="relative z-10 flex h-full w-64 flex-col border-r border-[var(--border-default)] bg-[var(--bg-surface)] p-5 shadow-[var(--shadow-md)]">
+            <aside className="page-enter relative z-10 flex h-full w-64 flex-col border-r border-[var(--border-default)] bg-[var(--bg-surface)] p-5 shadow-[var(--shadow-md)]">
               <div className="mb-6 flex items-center justify-between">
                 <PurpleLogo />
                 <button
@@ -456,7 +566,7 @@ export function AppLayout() {
                       to={item.path}
                       className={({ isActive }) =>
                         cn(
-                          'flex items-center gap-3 rounded-full px-4 py-2.5 text-sm font-medium transition',
+                          'flex items-center gap-3 rounded-full px-4 py-2.5 text-sm font-medium transition-all duration-200',
                           isActive
                             ? 'bg-[#0D0D10] text-white dark:bg-white dark:text-[#0D0D10]'
                             : 'text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]',
@@ -473,9 +583,11 @@ export function AppLayout() {
           </div>
         )}
 
-        {/* Workspace */}
+        {/* Workspace with smooth fade+slide transition on every tab switch */}
         <main className="min-w-0 flex-1">
-          <Outlet />
+          <div key={location.pathname} className="page-enter">
+            <Outlet />
+          </div>
         </main>
       </div>
     </div>

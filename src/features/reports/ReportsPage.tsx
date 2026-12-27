@@ -11,6 +11,7 @@ import { useToast } from '@/app/providers/ToastProvider';
 import { DataTable } from '@/components/tables/DataTable';
 import { StatusBadge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
+import { CopyIdButton } from '@/components/ui/CopyIdButton';
 import { Field, Select, Textarea } from '@/components/ui/Input';
 import { DetailDrawer } from '@/components/ui/Modal';
 import { ErrorState, PageHeader } from '@/components/ui/States';
@@ -100,13 +101,16 @@ export function ReportsPage() {
         accessorKey: 'reported_user_id',
         header: 'Reported User',
         cell: ({ row }) => (
-          <Link
-            to={`/super-admin/users/${row.original.reported_user_id}`}
-            onClick={(e) => e.stopPropagation()}
-            className="font-mono text-xs text-[var(--purple-primary)] hover:underline"
-          >
-            {truncateId(row.original.reported_user_id, 12)}
-          </Link>
+          <div className="flex items-center gap-1">
+            <Link
+              to={`/super-admin/users/${row.original.reported_user_id}`}
+              onClick={(e) => e.stopPropagation()}
+              className="font-mono text-xs text-[var(--purple-primary)] hover:underline"
+            >
+              {truncateId(row.original.reported_user_id, 12)}
+            </Link>
+            <CopyIdButton value={row.original.reported_user_id} />
+          </div>
         ),
       },
       {

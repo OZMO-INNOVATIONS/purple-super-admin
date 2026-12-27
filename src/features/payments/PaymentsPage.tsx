@@ -11,6 +11,7 @@ import { useToast } from '@/app/providers/ToastProvider';
 import { DataTable } from '@/components/tables/DataTable';
 import { StatusBadge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
+import { CopyIdButton } from '@/components/ui/CopyIdButton';
 import { Field, Input, Select, Textarea } from '@/components/ui/Input';
 import { Modal } from '@/components/ui/Modal';
 import { ErrorState, PageHeader } from '@/components/ui/States';
@@ -98,12 +99,15 @@ export function PaymentsPage() {
         accessorKey: 'user_id',
         header: 'User',
         cell: ({ row }) => (
-          <Link
-            to={`/super-admin/users/${row.original.user_id}`}
-            className="font-mono text-xs text-[var(--purple-primary)] hover:underline"
-          >
-            {truncateId(row.original.user_id, 10)}
-          </Link>
+          <div className="flex items-center gap-1">
+            <Link
+              to={`/super-admin/users/${row.original.user_id}`}
+              className="font-mono text-xs text-[var(--purple-primary)] hover:underline"
+            >
+              {truncateId(row.original.user_id, 10)}
+            </Link>
+            <CopyIdButton value={row.original.user_id} />
+          </div>
         ),
       },
       {

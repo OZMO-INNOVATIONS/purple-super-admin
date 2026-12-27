@@ -15,6 +15,7 @@ import { StaffPage } from '@/features/staff/StaffPage';
 import { RolesPage } from '@/features/permissions/RolesPage';
 import { SettingsPage } from '@/features/settings/SettingsPage';
 import { StorageMonitoringPage } from '@/features/storage/StorageMonitoringPage';
+import { MapManagementPage } from '@/features/map/MapManagementPage';
 import { AuditLogsPage } from '@/features/audit-logs/AuditLogsPage';
 import { ProfilePage } from '@/features/profile/ProfilePage';
 import {
@@ -113,6 +114,14 @@ export function AppRouter() {
             element={
               <ProtectedRoute permission="settings:write">
                 <DiscoveryPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="map"
+            element={
+              <ProtectedRoute permission={['analytics:read', 'users:read']}>
+                <MapManagementPage />
               </ProtectedRoute>
             }
           />
