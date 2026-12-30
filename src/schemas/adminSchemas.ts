@@ -30,7 +30,7 @@ export const appealReviewSchema = z.object({
 });
 
 export const verificationReviewSchema = z.object({
-  decision: z.enum(['approve', 'reject', 'request_resubmission']),
+  decision: z.enum(['approve', 'reject', 'request_resubmission', 'manual_review', 'revoke']),
   notes: z.string().trim().min(3, 'Verification notes are required'),
 });
 

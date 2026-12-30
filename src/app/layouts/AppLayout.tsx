@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import {
   Bell,
   ChevronDown,
+  Compass,
   CreditCard,
   Flag,
   HardDrive,
@@ -37,7 +38,7 @@ import { cn } from '@/utils/cn';
 const TOP_TABS = [
   { label: 'Overview', path: '/super-admin/dashboard', match: ['/super-admin/dashboard', '/super-admin/analytics'] },
   { label: 'Activity', path: '/super-admin/audit-logs', match: ['/super-admin/audit-logs', '/super-admin/moderation', '/super-admin/storage'] },
-  { label: 'Manage', path: '/super-admin/users', match: ['/super-admin/users', '/super-admin/map', '/super-admin/verification', '/super-admin/staff', '/super-admin/roles'] },
+  { label: 'Manage', path: '/super-admin/users', match: ['/super-admin/users', '/super-admin/map', '/super-admin/explore', '/super-admin/verification', '/super-admin/staff', '/super-admin/roles'] },
   { label: 'Program', path: '/super-admin/plans', match: ['/super-admin/plans', '/super-admin/subscriptions', '/super-admin/payments'] },
   { label: 'Account', path: '/super-admin/profile', match: ['/super-admin/profile', '/super-admin/security-settings', '/super-admin/settings'] },
   { label: 'Reports', path: '/super-admin/reports', match: ['/super-admin/reports', '/super-admin/appeals'] },
@@ -105,6 +106,7 @@ export function AppLayout() {
       [
         { label: 'Overview', path: '/super-admin/dashboard', icon: LayoutGrid, show: can('analytics:read') },
         { label: 'Users', path: '/super-admin/users', icon: Users, show: can('users:read') },
+        { label: 'Explore', path: '/super-admin/explore', icon: Compass, show: can('users:read') },
         { label: 'Map', path: '/super-admin/map', icon: MapPin, show: can('users:read') },
         { label: 'Verification', path: '/super-admin/verification', icon: UserCheck, show: can('verification:read') },
         { label: 'Reports', path: '/super-admin/reports', icon: Flag, show: can('reports:read') },

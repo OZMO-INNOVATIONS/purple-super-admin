@@ -27,10 +27,14 @@ export type ReportStatus =
 export type AppealStatus = 'pending' | 'under_review' | 'approved' | 'rejected';
 
 export type VerificationStatus =
+  | 'not_started'
   | 'pending'
   | 'processing'
+  | 'manual_review'
   | 'verified'
   | 'rejected'
+  | 'expired'
+  | 'revoked'
   | 'resubmission_required';
 
 export interface GenderBreakdown {
@@ -241,10 +245,42 @@ export interface AppealReviewRequest {
 }
 
 // 7. Live Photo Verification
+export interface AdminVerificationStatsResponse {
+  total_users: number;
+  total_verified_users: number;
+  completion_pct: number;
+  pending_requests: number;
+  processing_requests: number;
+  manual_review_requests: number;
+  rejected_requests: number;
+  resubmission_requests: number;
+  revoked_requests: number;
+  total_submissions: number;
+  recent_events: Array<{
+    id: string;
+    verification_id?: string | null;
+    user_id: string;
+    event_type: string;
+    event_details?: Record<string, unknown>;
+    created_at: string;
+  }>;
+}
+
 export interface AdminVerificationItem {
   id: string;
   user_id: string;
   status: VerificationStatus;
+  review_status?: string;
+  liveness_status?: string;
+  face_match_status?: string;
+  anti_spoof_status?: string;
+  liveness_score?: number | null;
+  face_match_score?: number | null;
+  verification_score?: number | null;
+  verification_method?: string | null;
+  provider_name?: string | null;
+  set_as_primary_consent?: boolean;
+  rejection_reason?: string | null;
   attempt_number?: number;
   notes?: string | null;
   reviewed_by?: string | null;
@@ -253,6 +289,19 @@ export interface AdminVerificationItem {
   updated_at?: string;
   signed_media_url?: string | null;
   media_url?: string | null;
+  profile_photos?: Array<{
+    id: string;
+    url: string;
+    is_primary: boolean;
+    is_verification_selfie: boolean;
+  }>;
+  events?: Array<{
+    id: string;
+    event_type: string;
+    actor_id?: string | null;
+    event_details?: Record<string, unknown>;
+    created_at: string;
+  }>;
   user?: {
     id?: string;
     email?: string;
@@ -267,7 +316,7 @@ export interface AdminVerificationItem {
 }
 
 export interface VerificationReviewRequest {
-  decision: 'approve' | 'reject' | 'request_resubmission';
+  decision: 'approve' | 'reject' | 'request_resubmission' | 'manual_review' | 'revoke';
   notes: string;
 }
 
@@ -1070,4 +1119,118 @@ export interface AdminMapUserItem {
   location_updated_at?: string | null;
   last_map_active_at?: string | null;
   is_discovery_eligible: boolean;
+}
+
+// 23. Explore Management Module
+export type ExploreCategoryType = 'relationship' | 'social' | 'tonight' | 'verification' | 'travel';
+
+export interface AdminExploreCategoryItem {
+  id: string;
+  slug: string;
+  name: string;
+  description: string;
+  category_type: ExploreCategoryType;
+  cover_image?: string | null;
+  icon_url?: string | null;
+  accent_color?: string | null;
+  is_active: boolean;
+  is_featured: boolean;
+  display_order: number;
+  configuration?: Record<string, unknown>;
+  active_count?: number;
+  total_count?: number;
+  interest_requests?: number;
+  accepted_interests?: number;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export interface AdminExploreOverviewResponse {
+  total_categories: number;
+  active_categories: number;
+  total_participations: number;
+  active_participants: number;
+  new_joins_today: number;
+  free_tonight_active: number;
+  total_interest_requests: number;
+  pending_interests: number;
+  accepted_interests: number;
+  declined_interests: number;
+  interest_conversion_pct: number;
+  verification_requests: number;
+  travel_participants: number;
+  preference_analytics?: {
+    total_records: number;
+    interested_count: number;
+    not_interested_count: number;
+    updates_today: number;
+    updates_this_month: number;
+    zero_participant_categories: number;
+    popular_activities: Array<{ activity: string; count: number }>;
+  };
+  category_popularity: Array<{
+    id: string;
+    slug: string;
+    name: string;
+    category_type: ExploreCategoryType;
+    is_active: boolean;
+    accent_color?: string;
+    active_count: number;
+    total_count: number;
+    inactive_count?: number;
+    interest_requests: number;
+    accepted_interests: number;
+  }>;
+  daily_joins: Array<{
+    day: string;
+    date: string;
+    joins: number;
+    interests: number;
+    tonight: number;
+    preference_updates?: number;
+  }>;
+}
+
+export interface AdminExploreParticipantItem {
+  id: string;
+  user_id: string;
+  category_id: string;
+  status: 'active' | 'left' | 'suspended';
+  preferences: Record<string, unknown>;
+  joined_at: string;
+  left_at?: string | null;
+  full_name: string;
+  age?: number | null;
+  account_status?: string;
+  last_active_at?: string | null;
+  is_verified?: boolean;
+  verification_status?: string;
+  city?: string | null;
+  state?: string | null;
+  avatar_url?: string;
+  tonight?: {
+    status: string;
+    availability_slot: string;
+    available_from: string;
+    available_until: string;
+    selected_activities: string[];
+    approximate_area?: string | null;
+  } | null;
+}
+
+export interface AdminExploreTonightItem {
+  id: string;
+  user_id: string;
+  status: string;
+  effective_status: string;
+  availability_slot: string;
+  available_from: string;
+  available_until: string;
+  selected_activities: string[];
+  approximate_area?: string | null;
+  full_name: string;
+  age?: number | null;
+  is_verified?: boolean;
+  avatar_url?: string;
+  updated_at?: string;
 }

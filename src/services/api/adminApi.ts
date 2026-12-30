@@ -2,6 +2,10 @@ import type {
   AccountStatus,
   AdminAppealItem,
   AdminCallItem,
+  AdminExploreCategoryItem,
+  AdminExploreOverviewResponse,
+  AdminExploreParticipantItem,
+  AdminExploreTonightItem,
   AdminMapConfig,
   AdminMapDistributionResponse,
   AdminMapMarkerItem,
@@ -21,6 +25,7 @@ import type {
   AdminUserDetailResponse,
   AdminUserListItem,
   AdminVerificationItem,
+  AdminVerificationStatsResponse,
   AnalyticsExportResponse,
   AnalyticsRetentionResponse,
   AnalyticsRevenueResponse,
@@ -182,6 +187,9 @@ export const adminApi = {
     }),
 
   // 7. Live Photo Verification
+  getVerificationStats: (signal?: AbortSignal): Promise<ApiResult<AdminVerificationStatsResponse>> =>
+    apiRequest<AdminVerificationStatsResponse>('/verifications/stats', { signal }),
+
   listVerifications: async (
     params: { status?: VerificationStatus | ''; limit?: number; offset?: number },
     signal?: AbortSignal,
@@ -590,4 +598,45 @@ export const adminApi = {
       requestId: res.requestId,
     };
   },
+
+  // 23. Explore Management
+  getExploreOverview: (days = 14, signal?: AbortSignal): Promise<ApiResult<AdminExploreOverviewResponse>> =>
+    apiRequest<AdminExploreOverviewResponse>('/explore/overview', { query: { days }, signal }),
+
+  listExploreCategories: async (signal?: AbortSignal): Promise<ApiResult<AdminExploreCategoryItem[]>> => {
+    const res = await apiRequest<unknown>('/explore/categories', { signal });
+    return {
+      data: extractList<AdminExploreCategoryItem>(res.data, 'categories'),
+      meta: res.meta,
+      requestId: res.requestId,
+    };
+  },
+
+  createExploreCategory: (body: Partial<AdminExploreCategoryItem>) =>
+    apiRequest<{ category: AdminExploreCategoryItem }>('/explore/categories', { method: 'POST', body }),
+
+  updateExploreCategory: (id: string, body: Partial<AdminExploreCategoryItem>) =>
+    apiRequest<{ category: AdminExploreCategoryItem }>(`/explore/categories/${encodeURIComponent(id)}`, { method: 'PATCH', body }),
+
+  archiveExploreCategory: (id: string) =>
+    apiRequest<{ archived: boolean }>(`/explore/categories/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+
+  listExploreParticipants: async (
+    categoryId: string,
+    params: { status?: string; search?: string; limit?: number; offset?: number } = {},
+    signal?: AbortSignal,
+  ): Promise<ApiResult<AdminExploreParticipantItem[]>> => {
+    const res = await apiRequest<unknown>(`/explore/categories/${encodeURIComponent(categoryId)}/participants`, { query: params, signal });
+    return {
+      data: extractList<AdminExploreParticipantItem>(res.data, 'participants'),
+      meta: res.meta,
+      requestId: res.requestId,
+    };
+  },
+
+  updateExploreParticipantStatus: (participantId: string, body: { status: 'active' | 'left' | 'suspended'; reason?: string }) =>
+    apiRequest<{ participant: AdminExploreParticipantItem }>(`/explore/participants/${encodeURIComponent(participantId)}`, { method: 'PATCH', body }),
+
+  listExploreTonightLive: async (signal?: AbortSignal): Promise<ApiResult<{ entries: AdminExploreTonightItem[]; active_count: number }>> =>
+    apiRequest<{ entries: AdminExploreTonightItem[]; active_count: number }>('/explore/tonight-live', { signal }),
 };

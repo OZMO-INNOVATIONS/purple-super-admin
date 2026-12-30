@@ -16,6 +16,7 @@ import { RolesPage } from '@/features/permissions/RolesPage';
 import { SettingsPage } from '@/features/settings/SettingsPage';
 import { StorageMonitoringPage } from '@/features/storage/StorageMonitoringPage';
 import { MapManagementPage } from '@/features/map/MapManagementPage';
+import { ExploreManagementPage } from '@/features/explore/ExploreManagementPage';
 import { AuditLogsPage } from '@/features/audit-logs/AuditLogsPage';
 import { ProfilePage } from '@/features/profile/ProfilePage';
 import {
@@ -122,6 +123,14 @@ export function AppRouter() {
             element={
               <ProtectedRoute permission={['analytics:read', 'users:read']}>
                 <MapManagementPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="explore"
+            element={
+              <ProtectedRoute permission={['analytics:read', 'users:read']}>
+                <ExploreManagementPage />
               </ProtectedRoute>
             }
           />
